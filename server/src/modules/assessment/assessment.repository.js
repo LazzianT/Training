@@ -10,6 +10,21 @@ export const ensureAssessmentSchema = async () => {
       ALTER TABLE dbo.training_question_essay ADD image_data nvarchar(max) NULL;
     IF COL_LENGTH('dbo.training_absensi', 'signature_data') IS NULL
       ALTER TABLE dbo.training_absensi ADD signature_data nvarchar(max) NULL;
+    -- Who typed it in. NULL means the participant submitted it themselves.
+    IF COL_LENGTH('dbo.training_absensi', 'recorded_by_nip') IS NULL
+      ALTER TABLE dbo.training_absensi ADD recorded_by_nip nvarchar(50) NULL;
+    IF COL_LENGTH('dbo.training_feedback', 'recorded_by_nip') IS NULL
+      ALTER TABLE dbo.training_feedback ADD recorded_by_nip nvarchar(50) NULL;
+    -- Same marker on the OJT chain (ojt.manual.repository.js).
+    IF OBJECT_ID('dbo.training_ojt_answer_grade_pg') IS NOT NULL AND COL_LENGTH('dbo.training_ojt_answer_grade_pg', 'graded_by_nip') IS NULL
+      ALTER TABLE dbo.training_ojt_answer_grade_pg ADD graded_by_nip nvarchar(50) NULL;
+    IF OBJECT_ID('dbo.training_ojt_feedback') IS NOT NULL AND COL_LENGTH('dbo.training_ojt_feedback', 'dicatat_oleh_nip') IS NULL
+      ALTER TABLE dbo.training_ojt_feedback ADD dicatat_oleh_nip nvarchar(50) NULL;
+    -- The sheet itself names its recorder, so an HR sheet with every answer blank still reads as HR's.
+    IF COL_LENGTH('dbo.training_test_session', 'recorded_by_nip') IS NULL
+      ALTER TABLE dbo.training_test_session ADD recorded_by_nip nvarchar(50) NULL;
+    IF OBJECT_ID('dbo.training_ojt_test_session') IS NOT NULL AND COL_LENGTH('dbo.training_ojt_test_session', 'dicatat_oleh_nip') IS NULL
+      ALTER TABLE dbo.training_ojt_test_session ADD dicatat_oleh_nip nvarchar(50) NULL;
     IF EXISTS (
       SELECT 1 FROM sys.check_constraints
       WHERE name = 'CK_training_qr_access_purpose'
