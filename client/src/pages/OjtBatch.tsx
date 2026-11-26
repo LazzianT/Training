@@ -309,6 +309,12 @@ const submitPeserta = async () => {
           </p>
         </div>
         <div data-tour="ojt.status" className="flex flex-wrap items-center gap-2">
+          <Link
+            to={`/ojt/${batch.id}/hasil`}
+            className="flex h-11 items-center bg-accent px-3.5 text-sm font-semibold text-slate-900 outline-none transition duration-150 hover:bg-accent-strong focus-visible:ring-2 focus-visible:ring-black focus-visible:ring-offset-2"
+          >
+            Catat Hasil
+          </Link>
           {/*
             Closed can be reopened. Otherwise a mistaken close is permanent, and
             the only way back would be editing the row by hand in SQL.
