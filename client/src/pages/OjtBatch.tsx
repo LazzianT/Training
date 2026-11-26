@@ -50,6 +50,9 @@ const ScoreCell = ({ cell }: { cell: OjtScoreCell }) => {
   if (cell.state === 'mengerjakan') {
     return <span className="text-xs font-semibold text-amber-700">Sedang mengerjakan</span>;
   }
+  if (cell.state === 'belum_lengkap') {
+    return <span className="text-xs font-semibold text-amber-700">Essay belum dinilai</span>;
+  }
   if (cell.state === 'tanpa_nilai') {
     return <span className="text-xs text-slate-500">Tidak ada soal dinilai</span>;
   }
