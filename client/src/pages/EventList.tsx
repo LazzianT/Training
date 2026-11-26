@@ -1,3 +1,4 @@
+import { KKP_MODE } from '../lib/kkp.js';
 import { useEffect, useMemo, useState, type CSSProperties } from 'react';
 import { QRCodeSVG } from 'qrcode.react';
 import { Link } from 'react-router-dom';
@@ -101,7 +102,7 @@ export const EventList = () => {
 
   const openAttendance = (event: EventSummary) => {
     setAttendanceEvent(event);
-    setAttendanceTab('qr');
+    setAttendanceTab(KKP_MODE ? 'manual' : 'qr');
     setQr(null);
     setQrError('');
     setManualEvent(null);
@@ -124,6 +125,11 @@ export const EventList = () => {
       setQrLoadingId(null);
     }
   };
+
+  // KKP mode opens straight onto the manual list; the QR tab is not shown.
+  useEffect(() => {
+    if (KKP_MODE && attendanceEvent && !manualEvent) void openManualAttendance();
+  }, [attendanceEvent]);
 
   const openManualAttendance = async () => {
     if (!session || !attendanceEvent || manualLoading) return;
@@ -459,7 +465,7 @@ export const EventList = () => {
               <button type="button" onClick={() => setAttendanceEvent(null)} aria-label="Tutup modal absensi" className="min-h-11 rounded-md border border-slate-300 px-3 text-sm focus-visible:ring-2 focus-visible:ring-slate-900">Tutup</button>
             </header>
             <div role="tablist" aria-label="Metode absensi" className="mt-5 flex border-b border-slate-200">
-              <button id="attendance-qr-tab" role="tab" aria-selected={attendanceTab === 'qr'} aria-controls="attendance-qr-panel" onClick={() => setAttendanceTab('qr')} className={`min-h-11 border-b-2 px-4 text-sm font-semibold ${attendanceTab === 'qr' ? 'border-slate-900 text-slate-900' : 'border-transparent text-slate-500'}`}>Absen dengan QR Code</button>
+              {!KKP_MODE && <button id="attendance-qr-tab" role="tab" aria-selected={attendanceTab === 'qr'} aria-controls="attendance-qr-panel" onClick={() => setAttendanceTab('qr')} className={`min-h-11 border-b-2 px-4 text-sm font-semibold ${attendanceTab === 'qr' ? 'border-slate-900 text-slate-900' : 'border-transparent text-slate-500'}`}>Absen dengan QR Code</button>}
               <button id="attendance-manual-tab" role="tab" aria-selected={attendanceTab === 'manual'} aria-controls="attendance-manual-panel" onClick={() => void openManualAttendance()} className={`min-h-11 border-b-2 px-4 text-sm font-semibold ${attendanceTab === 'manual' ? 'border-slate-900 text-slate-900' : 'border-transparent text-slate-500'}`}>Absen Manual Catat</button>
             </div>
             {attendanceTab === 'qr' ? (
