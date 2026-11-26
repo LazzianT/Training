@@ -75,7 +75,7 @@ export const getEvent = async (eventId, actor) => {
     id: first.id, judul: first.judul, tgl: String(first.tgl),
     waktuMulai: String(first.waktu_mulai), waktuSelesai: String(first.waktu_selesai),
     sasaran: first.sasaran, materiPokok: first.materi_pokok, ruangId: first.ruang_id,
-    ruangNama: first.ruang_nama ?? null, status: first.status,
+    ruangNama: first.ruang_nama ?? first.nama_ruangan ?? null, status: first.status,
     pengisiAcara: first.trainer_name ?? null, pengisiAcaraType: first.trainer_type ?? null,
     pengisiAcaraNip: first.trainer_nip ?? null,
     pesertaCount: result.recordset.filter((row) => row.participant_nip).length,
