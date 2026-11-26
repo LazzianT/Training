@@ -97,7 +97,9 @@ export const getEmployeeTrainingHistory = async (nip) => {
   const { recordset } = await query(
     `SELECT a.id, a.judul, a.tgl, a.status, r.nama_ruangan,
             t.trainer_name, t.trainer_type,
-            CASE WHEN ab.id IS NULL THEN 0 ELSE 1 END AS attended,
+            -- HR's manual status overrides a QR row; with no status, the row decides.
+            CASE p.attendance_status WHEN 'present' THEN 1 WHEN 'absent' THEN 0
+              ELSE CASE WHEN ab.id IS NULL THEN 0 ELSE 1 END END AS attended,
             ab.captured_at
      FROM dbo.training_peserta_acara p
      JOIN dbo.training_acara a ON a.id = p.event_id

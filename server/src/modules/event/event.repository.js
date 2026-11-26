@@ -104,6 +104,23 @@ export const recordAttendance = async (eventId, entries, actorNip) => transactio
         OUTPUT DELETED.attendance_status AS previous_status
         WHERE event_id = @eventId AND participant_nip = @nip;`);
     const previousStatus = updated.recordset[0]?.previous_status;
+    /*
+      The attendance row is the evidence: when, and who wrote it. A QR row keeps
+      its signature but is taken over by HR, since HR's list is the record.
+      'absent' leaves any QR row in place; the status column decides, and the
+      audit log keeps the history.
+    */
+    if (entry.status === 'present') {
+      await request().input('eventId', sql.Int, eventId)
+        .input('nip', sql.NVarChar(50), entry.nip)
+        .input('actorNip', sql.NVarChar(50), actorNip)
+        .query(`MERGE dbo.training_absensi WITH (HOLDLOCK) AS target
+          USING (SELECT @eventId AS event_id, @nip AS participant_nip) AS source
+          ON target.event_id = source.event_id AND target.participant_nip = source.participant_nip
+          WHEN MATCHED THEN UPDATE SET recorded_by_nip = @actorNip
+          WHEN NOT MATCHED THEN INSERT (event_id, participant_nip, photo_path, captured_at, recorded_by_nip)
+            VALUES (source.event_id, source.participant_nip, 'manual', SYSUTCDATETIME(), @actorNip);`);
+    }
     if (previousStatus === entry.status) continue;
     await request().input('actorNip', sql.NVarChar(50), actorNip)
       .input('eventId', sql.Int, eventId)

@@ -117,9 +117,9 @@ export const deleteQuestion = (token: string, testSetId: number, question: Saved
   call<void>(`/api/assessment/tests/${testSetId}/questions/${question.type}/${question.id}`, { method: 'DELETE', headers: authHeaders(token) });
 
 export type AssessmentResults = {
-  submissions: { phase: string; nip: string; name: string | null; status: string; score: number; totalScore: number; percentage: number | null }[];
+  submissions: { phase: string; nip: string; name: string | null; status: string; score: number; totalScore: number; percentage: number | null; complete: boolean; source: 'admin' | 'self' }[];
   questionStats: { phase: string; number: number; text: string; answered: number; wrong: number; wrongPercentage: number }[];
-  attendance: { nip: string; name: string | null; attended: boolean; capturedAt: string | null }[];
+  attendance: { nip: string; name: string | null; attended: boolean; capturedAt: string | null; recordedBy: string | null }[];
 };
 
 export const fetchAssessmentResults = (token: string, eventId: number) =>
@@ -130,3 +130,43 @@ export const publishTestSet = (token: string, testSetId: number) =>
 
 export const deleteTestSet = (token: string, testSetId: number) =>
   call<void>(`/api/assessment/tests/${testSetId}`, { method: 'DELETE', headers: authHeaders(token) });
+
+/* ---- Paper flow: HR records what participants wrote on paper ---- */
+
+export type Phase = 'pre' | 'post';
+export type Choice = 'A' | 'B' | 'C' | 'D';
+/** admin: typed in by HR from paper. self: submitted by the participant. null: nothing yet. */
+export type EntrySource = 'admin' | 'self' | null;
+
+export type ScoreSheet = {
+  testSetId: number;
+  phase: Phase;
+  pg: { id: number; number: number; text: string; options: Record<Choice, string>; correct: Choice; point: number }[];
+  essay: { id: number; number: number; text: string; maxPoint: number | null }[];
+  participants: {
+    nip: string; name: string; department: string | null; submittedAt: string | null;
+    source: EntrySource; recordedBy: string | null; recordedAt: string | null;
+    answers: Record<string, Choice>; essayScores: Record<string, number | null>;
+  }[];
+};
+
+export const fetchScoreSheet = (token: string, eventId: number, phase: Phase) =>
+  call<ScoreSheet>(`/api/assessment/events/${eventId}/scoresheet?phase=${phase}`, { headers: authHeaders(token) });
+
+export const saveScoreSheet = (
+  token: string, eventId: number, nip: string,
+  body: { phase: Phase; pg: { questionId: number; answer: Choice | null }[]; essay: { questionId: number; score: number | null }[] },
+) =>
+  call<{ sessionId: number; replaced: boolean }>(`/api/assessment/events/${eventId}/scoresheet/${encodeURIComponent(nip)}`, {
+    method: 'PUT', headers: { ...authHeaders(token), 'Content-Type': 'application/json' }, body: JSON.stringify(body),
+  });
+
+export type FeedbackSheetRow = { nip: string; name: string; source: EntrySource; recordedBy: string | null; scores: Record<string, number | null>; comment: string | null };
+
+export const fetchFeedbackSheet = (token: string, eventId: number) =>
+  call<FeedbackSheetRow[]>(`/api/assessment/events/${eventId}/feedback`, { headers: authHeaders(token) });
+
+export const saveFeedbackSheet = (token: string, eventId: number, nip: string, body: { entries: { aspect: string; score: number }[]; comment: string | null }) =>
+  call<{ saved: number }>(`/api/assessment/events/${eventId}/feedback/${encodeURIComponent(nip)}`, {
+    method: 'PUT', headers: { ...authHeaders(token), 'Content-Type': 'application/json' }, body: JSON.stringify(body),
+  });
