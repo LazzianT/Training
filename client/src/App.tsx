@@ -9,6 +9,7 @@ import { EventDetail } from './pages/EventDetail.js';
 import { EventInvitation } from './pages/EventInvitation.js';
 import { EventResultsEntry } from './pages/EventResultsEntry.js';
 import { OjtResultsEntry } from './pages/OjtResultsEntry.js';
+import { EventPrintSheets, OjtPrintSheets } from './pages/PrintSheets.js';
 import { MyEvents } from './pages/MyEvents.js';
 import { AssessmentAccess } from './pages/AssessmentAccess.js';
 import { QuestionEditor } from './pages/QuestionEditor.js';
@@ -55,12 +56,14 @@ export const App = () => (
       <Route path="/ojt/materi/:materiId/soal" element={protectedPage(<OjtMateriQuestionsPage />)} />
       <Route path="/ojt/:batchId" element={protectedPage(<OjtBatchPage />)} />
       <Route path="/ojt/:batchId/hasil" element={protectedPage(<OjtResultsEntry />)} />
+      <Route path="/ojt/:batchId/cetak" element={protectedPage(<OjtPrintSheets />)} />
       <Route path="/my-events" element={protectedPage(<MyEvents />)} />
       <Route path="/my-events/:eventId/questions" element={protectedPage(<QuestionEditor />)} />
       <Route path="/events" element={protectedPage(<EventList />)} />
       <Route path="/events/new" element={protectedPage(<EventForm />)} />
       <Route path="/events/:id/invitation" element={protectedPage(<EventInvitation />)} />
       <Route path="/events/:id/hasil" element={protectedPage(<EventResultsEntry />)} />
+      <Route path="/events/:id/cetak" element={protectedPage(<EventPrintSheets />)} />
       <Route path="/events/:id" element={protectedPage(<EventDetail />)} />
       <Route path="*" element={<Navigate to="/dashboard" replace />} />
     </Routes>

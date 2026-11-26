@@ -98,7 +98,7 @@ export const DashboardLayout = ({ children }: { children: ReactNode }) => {
   const tour = tourForPath(pathname);
 
   return (
-    <div data-surface="saas" className="min-h-dvh bg-slate-50 text-slate-900 lg:grid lg:grid-cols-[auto_1fr]">
+    <div data-surface="saas" className="min-h-dvh bg-slate-50 text-slate-900 lg:grid lg:grid-cols-[auto_1fr] print:block print:bg-white">
       {/* Mobile only: a strip is unavoidable at this width, so it holds nothing but the toggle. */}
       <div className="flex items-center justify-between border-b border-white/10 bg-slate-900 px-4 py-3 lg:hidden print:hidden">
         <span className="text-sm font-semibold tracking-tight">BMC Training</span>
