@@ -486,7 +486,11 @@ export const submitAnswers = async (sessionId, testSetId, answers) => {
     const score = correct ? Number(question.point) : 0;
 
     await query(
-      `DELETE FROM dbo.training_ojt_answer_pg WHERE session_id = @sessionId AND question_id = @questionId;`,
+      // Grade first: it references the answer, and deleting the answer alone fails on the FK.
+      `DELETE g FROM dbo.training_ojt_answer_grade_pg g
+         JOIN dbo.training_ojt_answer_pg a ON a.id = g.answer_id
+         WHERE a.session_id = @sessionId AND a.question_id = @questionId;
+       DELETE FROM dbo.training_ojt_answer_pg WHERE session_id = @sessionId AND question_id = @questionId;`,
       (request) => request.input('sessionId', sql.Int, sessionId).input('questionId', sql.Int, answer.questionId),
     );
     await query(
