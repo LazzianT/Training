@@ -256,7 +256,8 @@ export const listJadwal = async (batchId) => {
   }));
 };
 
-const toTime = (value) => {
+/** mssql returns a time column as a Date on 1970-01-01 UTC; the UI wants HH:MM. */
+export const toTime = (value) => {
   if (!value) return null;
   if (typeof value === 'string') return value.slice(0, 5);
   const date = value instanceof Date ? value : new Date(value);

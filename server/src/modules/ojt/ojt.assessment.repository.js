@@ -1,6 +1,7 @@
 import { createHash, randomBytes, randomUUID } from 'node:crypto';
 import sql from 'mssql';
 import { query } from '../../db/pool.js';
+import { toTime } from './ojt.repository.js';
 
 /*
   The OJT assessment chain, keyed on materi_id and peserta_id instead of
@@ -114,8 +115,8 @@ export const getAssessmentSummary = async (batchId) => {
     materiKode: row.materi_kode,
     materiNama: row.materi_nama,
     tanggal: toIso(row.tanggal),
-    jamMulai: row.jam_mulai ? String(row.jam_mulai).slice(0, 5) : null,
-    jamSelesai: row.jam_selesai ? String(row.jam_selesai).slice(0, 5) : null,
+    jamMulai: toTime(row.jam_mulai),
+    jamSelesai: toTime(row.jam_selesai),
     pengisiNip: row.pengisi_nip ?? null,
     catatan: row.catatan ?? null,
     pesertaCount: Number(row.peserta_count),
