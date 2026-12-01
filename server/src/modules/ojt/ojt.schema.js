@@ -20,6 +20,18 @@ const optionalText = (max) =>
     .nullable()
     .optional();
 
+export const updateBatchBody = z
+  .object({
+    judul: z.string().trim().min(1, 'Judul wajib diisi').max(200, 'Judul maksimal 200 karakter'),
+    tanggalMulai: isoDate,
+    tanggalSelesai: isoDate,
+    lokasi: optionalText(200),
+  })
+  .refine((value) => value.tanggalSelesai >= value.tanggalMulai, {
+    message: 'Tanggal selesai harus sama atau setelah tanggal mulai',
+    path: ['tanggalSelesai'],
+  });
+
 export const createBatchBody = z
   .object({
     kode: z

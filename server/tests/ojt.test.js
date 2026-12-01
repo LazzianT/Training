@@ -7,6 +7,7 @@ import {
   addPesertaBody,
   updatePesertaBody,
   createBatchBody,
+  updateBatchBody,
   createJadwalBody,
   setAbsensiBody,
   updateJadwalBody,
@@ -69,6 +70,16 @@ describe('OJT authorisation', () => {
 });
 
 describe('OJT request validation', () => {
+  it('rejects invalid batch edits before touching the database', async () => {
+    const response = await fetch(`${baseUrl}/api/ojt/admin/batches/1`, {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${tokenFor()}` },
+      body: JSON.stringify({ judul: '', lokasi: null, tanggalMulai: '2026-01-09', tanggalSelesai: '2026-01-05' }),
+    });
+    expect(response.status).toBe(400);
+    await expect(response.json()).resolves.toMatchObject({ error: { code: 'VALIDATION_ERROR' } });
+  });
+
   it('rejects an invalid participant name before touching the database', async () => {
     const response = await fetch(`${baseUrl}/api/ojt/admin/peserta/1`, {
       method: 'PATCH',
@@ -126,6 +137,20 @@ describe('OJT participant access', () => {
 });
 
 describe('ojt schema', () => {
+  it('validates editable batch details without allowing code or status changes', () => {
+    const parsed = updateBatchBody.safeParse({
+      judul: '  Batch baru  ',
+      lokasi: ' Ruang A ',
+      tanggalMulai: '2026-01-05',
+      tanggalSelesai: '2026-01-09',
+      status: 'closed',
+      kode: 'OTHER',
+    });
+    expect(parsed.success).toBe(true);
+    expect(parsed.data).toEqual({ judul: 'Batch baru', lokasi: 'Ruang A', tanggalMulai: '2026-01-05', tanggalSelesai: '2026-01-09' });
+    expect(updateBatchBody.safeParse({ judul: '', lokasi: null, tanggalMulai: '2026-01-09', tanggalSelesai: '2026-01-05' }).success).toBe(false);
+  });
+
   it('validates and trims edited participant names', () => {
     expect(updatePesertaBody.parse({ namaLengkap: '  Nama Baru  ' }).namaLengkap).toBe('Nama Baru');
     expect(updatePesertaBody.safeParse({ namaLengkap: '   ' }).success).toBe(false);

@@ -1,5 +1,6 @@
 import sql from 'mssql';
 import { query, transaction } from '../../db/pool.js';
+import { hasOutOfRangeOjtActivity } from './ojt.batch-validation.js';
 
 const toDate = (value) => new Date(`${value}T00:00:00Z`);
 const toIso = (value) => (value instanceof Date ? value.toISOString().slice(0, 10) : String(value ?? '').slice(0, 10));
@@ -464,6 +465,42 @@ export const getBatch = async (batchId) => {
  * A batch is a standalone row. Nothing is written to training_acara, so OJT can
  * never surface in the training dashboard, the event list, or certificates.
  */
+export const updateBatch = async (batchId, input) => transaction(async (request) => {
+  const current = await request().input('batchId', sql.Int, batchId).query(`
+    SELECT id FROM dbo.training_ojt_batch WITH (UPDLOCK, HOLDLOCK) WHERE id = @batchId;
+  `);
+  if (!current.recordset[0]) return null;
+
+  const activity = await request().input('batchId', sql.Int, batchId).query(`
+    SELECT tanggal AS activity_date FROM dbo.training_ojt_jadwal_materi WHERE batch_id = @batchId
+    UNION ALL
+    SELECT a.tanggal FROM dbo.training_ojt_absensi a
+    JOIN dbo.training_ojt_peserta p ON p.id = a.peserta_id
+    WHERE p.batch_id = @batchId;
+  `);
+  const dates = activity.recordset.map((row) => toIso(row.activity_date));
+  if (hasOutOfRangeOjtActivity({ ...input, dates })) {
+    throw Object.assign(new Error('TANGGAL_BATCH_BERTENTANGAN'), { code: 'TANGGAL_BATCH_BERTENTANGAN' });
+  }
+
+  const result = await request()
+    .input('batchId', sql.Int, batchId)
+    .input('judul', sql.NVarChar(200), input.judul)
+    .input('lokasi', sql.NVarChar(200), input.lokasi ?? null)
+    .input('tanggalMulai', sql.Date, toDate(input.tanggalMulai))
+    .input('tanggalSelesai', sql.Date, toDate(input.tanggalSelesai))
+    .query(`
+      UPDATE dbo.training_ojt_batch
+      SET judul = @judul, lokasi = @lokasi, tanggal_mulai = @tanggalMulai, tanggal_selesai = @tanggalSelesai
+      WHERE id = @batchId;
+
+      SELECT b.*, (SELECT COUNT_BIG(*) FROM dbo.training_ojt_peserta p
+                    WHERE p.batch_id = b.id AND p.aktif = 1) AS peserta_count
+      FROM dbo.training_ojt_batch b WHERE b.id = @batchId;
+    `);
+  return mapBatch(result.recordset[0]);
+});
+
 export const createBatch = async (input, actorNip) => {
   const result = await query(`
     INSERT INTO dbo.training_ojt_batch

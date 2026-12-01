@@ -41,6 +41,12 @@ export const fetchOjtBatch = (token: string, batchId: number, signal?: AbortSign
 export const createOjtBatch = (token: string, body: CreateOjtBatchRequest) =>
   call<OjtBatch>('/api/ojt/admin/batches', { ...admin(token, body), method: 'POST' });
 
+export const updateOjtBatch = (
+  token: string,
+  batchId: number,
+  body: Pick<CreateOjtBatchRequest, 'judul' | 'lokasi' | 'tanggalMulai' | 'tanggalSelesai'>,
+) => call<OjtBatch>(`/api/ojt/admin/batches/${batchId}`, { ...admin(token, body), method: 'PATCH' });
+
 export const setOjtBatchStatus = (token: string, batchId: number, status: OjtBatchStatus) =>
   call<{ status: OjtBatchStatus }>(`/api/ojt/admin/batches/${batchId}/status`, {
     ...admin(token, { status }),

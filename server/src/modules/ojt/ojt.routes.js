@@ -19,6 +19,7 @@ import {
   setBatchStatus,
   setMateriAktif,
   toggleMateri,
+  updateBatch,
   updateJadwal,
   updateMateri,
   updatePeserta,
@@ -57,6 +58,7 @@ import {
   materiMoveBody,
   setAbsensiBody,
   toggleMateriBody,
+  updateBatchBody,
   updateJadwalBody,
   updateMateriBody,
   updatePesertaBody,
@@ -208,6 +210,30 @@ ojtRouter.post('/batches', async (request, response, next) => {
   } catch (error) {
     if (isDuplicate(error)) {
       fail(response, 409, 'DUPLIKAT', 'Kode batch OJT sudah dipakai.');
+      return;
+    }
+    next(error);
+  }
+});
+
+ojtRouter.patch('/batches/:id', async (request, response, next) => {
+  if (!requireHumanCapital(response, response.locals.actor)) return;
+  const parsedId = idParam.safeParse(request.params.id);
+  const parsed = updateBatchBody.safeParse(request.body);
+  if (!parsedId.success || !parsed.success) {
+    fail(response, 400, 'VALIDATION_ERROR', 'Periksa kembali isian yang ditandai.', parsed.success ? undefined : fieldErrors(parsed.error));
+    return;
+  }
+  try {
+    const batch = await updateBatch(parsedId.data, parsed.data);
+    if (!batch) {
+      fail(response, 404, 'BATCH_NOT_FOUND', 'Batch OJT tidak ditemukan.');
+      return;
+    }
+    response.status(200).json(batch);
+  } catch (error) {
+    if (error?.code === 'TANGGAL_BATCH_BERTENTANGAN') {
+      fail(response, 409, error.code, 'Rentang tanggal tidak dapat dipersempit karena ada jadwal materi atau absensi di luar rentang tersebut.');
       return;
     }
     next(error);
