@@ -3,10 +3,12 @@ import { useId } from 'react';
 const KEYS = ['A', 'B', 'C', 'D'] as const;
 type Key = (typeof KEYS)[number];
 
+export const optionImageFor = (images: Partial<Record<Key, string>> | undefined, key: Key) => images?.[key] ?? '';
+
 type OptionEditorProps = {
   values: Record<Key, string>;
   correct: string;
-  images: Record<Key, string>;
+  images?: Partial<Record<Key, string>>;
   onChange: (key: Key, value: string) => void;
   onImageChange: (key: Key, value: string) => void;
   onCorrectChange: (key: Key) => void;
@@ -65,7 +67,7 @@ export const OptionEditor = ({ values, correct, images, onChange, onImageChange,
               }}
               aria-label={`Teks pilihan ${key}. Tempel gambar dengan Ctrl+V`}
             />
-            {images[key] ? <img src={images[key]} alt={`Gambar pilihan ${key}`} className="max-h-20 max-w-24 border border-slate-200 object-contain" /> : null}
+            {optionImageFor(images, key) ? <img src={optionImageFor(images, key)} alt={`Gambar pilihan ${key}`} className="max-h-20 max-w-24 border border-slate-200 object-contain" /> : null}
             <label className="flex cursor-pointer items-center px-2 text-xs text-slate-600 underline" aria-label={`Pilih gambar pilihan ${key}`}>
               Gambar
               <input type="file" accept="image/png,image/jpeg,image/gif,image/webp" className="sr-only" onChange={(event) => {
@@ -77,7 +79,7 @@ export const OptionEditor = ({ values, correct, images, onChange, onImageChange,
                 event.target.value = '';
               }} />
             </label>
-            {images[key] && <button type="button" className="px-2 text-xs text-slate-600 underline" onClick={() => onImageChange(key, '')} aria-label={`Hapus gambar pilihan ${key}`}>Hapus</button>}
+            {optionImageFor(images, key) && <button type="button" className="px-2 text-xs text-slate-600 underline" onClick={() => onImageChange(key, '')} aria-label={`Hapus gambar pilihan ${key}`}>Hapus</button>}
           </div>
         );
       })}
