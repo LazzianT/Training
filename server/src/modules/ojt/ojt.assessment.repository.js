@@ -1,6 +1,6 @@
 import { createHash, randomBytes, randomUUID } from 'node:crypto';
 import sql from 'mssql';
-import { query } from '../../db/pool.js';
+import { query, transaction } from '../../db/pool.js';
 import { config } from '../../config.js';
 import { storeQuestionImage } from '../assessment/question-image-storage.js';
 
@@ -207,9 +207,17 @@ export const addQuestion = async (testSetId, input) => {
 
 export const listQuestions = async (testSetId) => {
   const result = await query(`
-    SELECT 'pg' AS type, id, question_no, question_text, image_data FROM dbo.training_ojt_question_pg WHERE test_set_id = @id
+    SELECT 'pg' AS type, id, question_no, question_text, image_data,
+           option_a, option_b, option_c, option_d, correct_answer
+    FROM dbo.training_ojt_question_pg WHERE test_set_id = @id
     UNION ALL
-    SELECT 'essay' AS type, id, question_no, question_text, image_data FROM dbo.training_ojt_question_essay WHERE test_set_id = @id
+    SELECT 'essay' AS type, id, question_no, question_text, image_data,
+           CAST(NULL AS nvarchar(1000)) AS option_a,
+           CAST(NULL AS nvarchar(1000)) AS option_b,
+           CAST(NULL AS nvarchar(1000)) AS option_c,
+           CAST(NULL AS nvarchar(1000)) AS option_d,
+           CAST(NULL AS char(1)) AS correct_answer
+    FROM dbo.training_ojt_question_essay WHERE test_set_id = @id
     ORDER BY question_no;`,
     (request) => request.input('id', sql.Int, testSetId),
   );
@@ -219,8 +227,47 @@ export const listQuestions = async (testSetId) => {
     number: Number(row.question_no),
     text: row.question_text,
     image: row.image_data ?? null,
+    ...(row.type === 'pg'
+      ? {
+          options: { A: row.option_a, B: row.option_b, C: row.option_c, D: row.option_d },
+          correct: row.correct_answer,
+        }
+      : {}),
   }));
 };
+
+export const updateQuestionAnswerKey = async (testSetId, questionId, correct) => transaction(async (request) => {
+  const updated = await request()
+    .input('testSetId', sql.Int, testSetId)
+    .input('questionId', sql.Int, questionId)
+    .input('correct', sql.Char(1), correct)
+    .query(`UPDATE question WITH (UPDLOCK, HOLDLOCK)
+            SET correct_answer = @correct
+            OUTPUT INSERTED.id
+            FROM dbo.training_ojt_question_pg AS question
+            JOIN dbo.training_ojt_test_set AS testSet ON testSet.id = question.test_set_id
+              AND (testSet.status = 'published' OR NOT EXISTS (
+                SELECT 1 FROM dbo.training_ojt_test_session AS activeSession
+                WHERE activeSession.test_set_id = testSet.id AND activeSession.status = 'in_progress'
+              ))
+            WHERE question.id = @questionId AND question.test_set_id = @testSetId;`);
+  if ((updated.rowsAffected?.[0] ?? 0) === 0) return false;
+
+  await request()
+    .input('testSetId', sql.Int, testSetId)
+    .input('questionId', sql.Int, questionId)
+    .query(`UPDATE grade
+            SET is_correct = CASE WHEN a.answer = q.correct_answer THEN 1 ELSE 0 END,
+                score = CASE WHEN a.answer = q.correct_answer THEN q.point ELSE 0 END
+            FROM dbo.training_ojt_answer_grade_pg AS grade
+            JOIN dbo.training_ojt_answer_pg AS a ON a.id = grade.answer_id
+            JOIN dbo.training_ojt_test_session AS session ON session.id = a.session_id
+            JOIN dbo.training_ojt_question_pg AS q ON q.id = a.question_id
+            WHERE q.id = @questionId
+              AND q.test_set_id = @testSetId
+              AND session.test_set_id = @testSetId;`);
+  return true;
+});
 
 export const deleteQuestion = async (testSetId, questionId) => {
   const pg = await query(

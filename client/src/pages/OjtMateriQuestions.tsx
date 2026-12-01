@@ -8,6 +8,7 @@ import {
   ensureOjtMateriTestSet,
   fetchOjtMateriTestSet,
   fetchOjtQuestions,
+  updateOjtQuestionAnswerKey,
   publishOjtTestSet,
   unpublishOjtTestSet,
 } from '../api/ojt.js';
@@ -17,6 +18,7 @@ import { useConfirm } from '../components/ConfirmDialog.js';
 import { useToast } from '../components/Toast.js';
 import { OptionEditor } from '../components/OptionEditor.js';
 import { SavedQuestionImage } from '../components/SavedQuestionImage.js';
+import { SavedAnswerKey } from '../components/SavedAnswerKey.js';
 import { Button, Field, Panel, Segmented, inputClass, textareaClass } from '../components/ui/index.js';
 
 type Draft = {
@@ -83,6 +85,7 @@ export const OjtMateriQuestionsPage = () => {
   });
   const [savedQuestions, setSavedQuestions] = useState<OjtSavedQuestion[]>([]);
   const [saving, setSaving] = useState<number | null>(null);
+  const [savingKey, setSavingKey] = useState<number | null>(null);
   const [testSetId, setTestSetId] = useState<number | null>(null);
   const [testStatus, setTestStatus] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
@@ -257,6 +260,20 @@ export const OjtMateriQuestionsPage = () => {
     }
   };
 
+  const changeAnswerKey = async (question: OjtSavedQuestion, correct: 'A' | 'B' | 'C' | 'D') => {
+    if (!session || !testSetId || question.type !== 'pg' || question.correct === correct) return;
+    setSavingKey(question.id);
+    try {
+      await updateOjtQuestionAnswerKey(session.accessToken, testSetId, question.id, correct);
+      setSavedQuestions((items) => items.map((item) => item.id === question.id && item.type === 'pg' ? { ...item, correct } : item));
+      push({ tone: 'success', title: `Kunci soal ke-${question.number} diperbarui`, description: 'Nilai jawaban tersimpan sudah dihitung ulang.' });
+    } catch (error) {
+      push({ tone: 'danger', title: 'Kunci jawaban gagal diubah', description: error instanceof ApiRequestError ? error.message : undefined });
+    } finally {
+      setSavingKey(null);
+    }
+  };
+
   const unpublish = async () => {
     if (!session || !testSetId) return;
     const ok = await confirm({
@@ -357,6 +374,16 @@ export const OjtMateriQuestionsPage = () => {
                       </span>
                     </div>
                     <p className="mt-1 line-clamp-2 text-xs text-slate-500">{question.text}</p>
+                    {question.type === 'pg' && question.options && question.correct && (
+                      <SavedAnswerKey
+                        questionId={question.id}
+                        options={question.options}
+                        correct={question.correct}
+                        disabled={savingKey === question.id}
+                        onChange={(correct) => changeAnswerKey(question, correct)}
+                      />
+                    )}
+                    {savingKey === question.id && <p role="status" className="mt-2 text-xs text-slate-500">Menyimpan kunci dan menghitung ulang nilai…</p>}
                     <SavedQuestionImage image={question.image} number={question.number} />
                   </div>
                   <button

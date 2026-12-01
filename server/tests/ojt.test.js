@@ -69,6 +69,34 @@ describe('OJT authorisation', () => {
   });
 });
 
+describe('OJT saved answer-key route', () => {
+  it('does not expose saved questions to unauthenticated callers', async () => {
+    const response = await fetch(`${baseUrl}/api/ojt/admin/test-sets/1/questions`);
+    expect(response.status).toBe(401);
+    await expect(response.json()).resolves.toMatchObject({ error: { code: 'UNAUTHENTICATED' } });
+  });
+
+  it('requires Human Capital authorization before processing key changes', async () => {
+    const response = await fetch(`${baseUrl}/api/ojt/admin/test-sets/1/questions/1/answer-key`, {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${tokenFor({ departId: '0040' })}` },
+      body: JSON.stringify({ correct: 'A' }),
+    });
+    expect(response.status).toBe(403);
+    await expect(response.json()).resolves.toMatchObject({ error: { code: 'FORBIDDEN' } });
+  });
+
+  it('rejects invalid answer keys before database access', async () => {
+    const response = await fetch(`${baseUrl}/api/ojt/admin/test-sets/1/questions/1/answer-key`, {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${tokenFor()}` },
+      body: JSON.stringify({ correct: 'E' }),
+    });
+    expect(response.status).toBe(400);
+    await expect(response.json()).resolves.toMatchObject({ error: { code: 'VALIDATION_ERROR' } });
+  });
+});
+
 describe('OJT request validation', () => {
   it('rejects invalid batch edits before touching the database', async () => {
     const response = await fetch(`${baseUrl}/api/ojt/admin/batches/1`, {

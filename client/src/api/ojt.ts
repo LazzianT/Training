@@ -197,6 +197,12 @@ export const addOjtQuestion = (token: string, testSetId: number, body: OjtQuesti
     method: 'POST',
   });
 
+export const updateOjtQuestionAnswerKey = (token: string, testSetId: number, questionId: number, correct: 'A' | 'B' | 'C' | 'D') =>
+  call<{ ok: true }>(`/api/ojt/admin/test-sets/${testSetId}/questions/${questionId}/answer-key`, {
+    ...admin(token, { correct }),
+    method: 'PATCH',
+  });
+
 export const deleteOjtQuestion = (token: string, testSetId: number, questionId: number) =>
   call<void>(`/api/ojt/admin/test-sets/${testSetId}/questions/${questionId}`, {
     ...admin(token),

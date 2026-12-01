@@ -49,6 +49,7 @@ import {
   submitAnswers,
   submitFeedback,
   unpublishTestSet,
+  updateQuestionAnswerKey,
 } from './ojt.assessment.repository.js';
 import {
   addPesertaBody,
@@ -618,6 +619,24 @@ ojtRouter.post('/test-sets/:testSetId/questions', async (request, response, next
     await ensureOjtQuestionImageSchema();
     await addQuestion(parsedId.data, parsed.data);
     response.status(201).json({ ok: true });
+  } catch (error) {
+    next(error);
+  }
+});
+
+ojtRouter.patch('/test-sets/:testSetId/questions/:questionId/answer-key', async (request, response, next) => {
+  if (!requireHumanCapital(response, response.locals.actor)) return;
+  const testSetId = idParam.safeParse(request.params.testSetId);
+  const questionId = idParam.safeParse(request.params.questionId);
+  const body = z.object({ correct: z.enum(['A', 'B', 'C', 'D']) }).safeParse(request.body ?? {});
+  if (!testSetId.success || !questionId.success || !body.success) {
+    return fail(response, 400, 'VALIDATION_ERROR', 'Id soal atau kunci jawaban tidak valid.');
+  }
+  try {
+    if (!await updateQuestionAnswerKey(testSetId.data, questionId.data, body.data.correct)) {
+      return fail(response, 404, 'QUESTION_NOT_FOUND', 'Soal pilihan ganda tidak ditemukan.');
+    }
+    response.status(200).json({ ok: true });
   } catch (error) {
     next(error);
   }
