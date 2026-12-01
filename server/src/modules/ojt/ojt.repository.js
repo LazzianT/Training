@@ -512,6 +512,14 @@ export const addPeserta = async (batchId, namaLengkap) => {
   return { id: Number(result.recordset[0].id), kodePeserta: result.recordset[0].kode_peserta };
 };
 
+export const updatePeserta = async (pesertaId, namaLengkap) => {
+  const result = await query(
+    `UPDATE dbo.training_ojt_peserta SET nama_lengkap = @namaLengkap WHERE id = @pesertaId AND aktif = 1;`,
+    (request) => request.input('pesertaId', sql.Int, pesertaId).input('namaLengkap', sql.NVarChar(200), namaLengkap),
+  );
+  return (result.rowsAffected[0] ?? 0) > 0;
+};
+
 export const removePeserta = async (pesertaId) => {
   const result = await query(
     `UPDATE dbo.training_ojt_peserta SET aktif = 0 WHERE id = @pesertaId;`,

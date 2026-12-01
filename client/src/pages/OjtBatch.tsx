@@ -10,6 +10,7 @@ import {
   fetchOjtBatch,
   fetchOjtResults,
   removeOjtPeserta,
+  updateOjtPeserta,
   setOjtBatchStatus,
   updateOjtJadwal,
 } from '../api/ojt.js';
@@ -86,6 +87,8 @@ export const OjtBatchPage = () => {
   const [saving, setSaving] = useState(false);
   const [addingPeserta, setAddingPeserta] = useState(false);
   const [pesertaDraft, setPesertaDraft] = useState({ namaLengkap: '' });
+  const [editingPeserta, setEditingPeserta] = useState<OjtPesertaDetail | null>(null);
+  const [editingNama, setEditingNama] = useState('');
 
   useEffect(() => {
     if (!session || !Number.isInteger(id)) return;
@@ -199,6 +202,49 @@ const submitPeserta = async () => {
       push({
         tone: 'danger',
         title: 'Peserta gagal disimpan',
+        description: reason instanceof ApiRequestError ? reason.message : undefined,
+      });
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const submitEditPeserta = async () => {
+    if (!session || !editingPeserta || !editingNama.trim()) return;
+    setSaving(true);
+    try {
+      const updated = await updateOjtPeserta(session.accessToken, editingPeserta.id, {
+        namaLengkap: editingNama.trim(),
+      });
+      setBatch((current) => current ? {
+        ...current,
+        peserta: current.peserta.map((item) => item.id === updated.id ? { ...item, namaLengkap: updated.namaLengkap } : item),
+      } : current);
+      setResults((current) => current ? {
+        ...current,
+        byMateri: current.byMateri.map((materi) => ({
+          ...materi,
+          peserta: materi.peserta.map((person) => person.kodePeserta === editingPeserta.kodePeserta
+            ? { ...person, namaLengkap: updated.namaLengkap }
+            : person),
+        })),
+        attendance: current.attendance.map((person) => person.kodePeserta === editingPeserta.kodePeserta
+          ? { ...person, name: updated.namaLengkap }
+          : person),
+        attendanceByMateri: current.attendanceByMateri.map((materi) => ({
+          ...materi,
+          peserta: materi.peserta.map((person) => person.kodePeserta === editingPeserta.kodePeserta
+            ? { ...person, namaLengkap: updated.namaLengkap }
+            : person),
+        })),
+      } : current);
+      setEditingPeserta(null);
+      setEditingNama('');
+      push({ tone: 'success', title: 'Nama peserta diperbarui' });
+    } catch (reason) {
+      push({
+        tone: 'danger',
+        title: 'Nama peserta gagal diperbarui',
         description: reason instanceof ApiRequestError ? reason.message : undefined,
       });
     } finally {
@@ -412,6 +458,13 @@ const submitPeserta = async () => {
                   </span>
                   <button
                     type="button"
+                    onClick={() => { setEditingPeserta(item); setEditingNama(item.namaLengkap); }}
+                    className="font-semibold text-slate-900 underline underline-offset-4 outline-none transition duration-150 hover:text-slate-600 focus-visible:ring-2 focus-visible:ring-black focus-visible:ring-offset-2"
+                  >
+                    Edit
+                  </button>
+                  <button
+                    type="button"
                     onClick={() => removePeserta(item)}
                     className="font-semibold text-slate-900 underline underline-offset-4 outline-none transition duration-150 hover:text-red-600 focus-visible:ring-2 focus-visible:ring-black focus-visible:ring-offset-2"
                   >
@@ -457,6 +510,38 @@ const submitPeserta = async () => {
         </div>
 </Modal>
 
+      <Modal
+        open={editingPeserta !== null}
+        onClose={() => { if (!saving) { setEditingPeserta(null); setEditingNama(''); } }}
+        title="Edit nama peserta"
+        description={editingPeserta ? `Kode peserta ${editingPeserta.kodePeserta} tetap.` : undefined}
+        size="md"
+        footer={
+          <>
+            <Button type="button" variant="secondary" disabled={saving} onClick={() => { setEditingPeserta(null); setEditingNama(''); }}>
+              Batal
+            </Button>
+            <Button type="button" disabled={saving || !editingNama.trim() || editingNama.trim() === editingPeserta?.namaLengkap} onClick={submitEditPeserta}>
+              {saving ? 'Menyimpan...' : 'Simpan'}
+            </Button>
+          </>
+        }
+      >
+        <div className="p-5">
+          <Field id="ojt-edit-nama" label="Nama lengkap">
+            {(field) => (
+              <input
+                value={editingNama}
+                onChange={(change) => setEditingNama(change.target.value)}
+                maxLength={200}
+                autoComplete="off"
+                {...field}
+                className={field.className}
+              />
+            )}
+          </Field>
+        </div>
+      </Modal>
 
       <OjtJadwalCalendar
         token={session.accessToken}

@@ -49,6 +49,8 @@ export const addPesertaBody = z.object({
   namaLengkap: z.string().trim().min(1, 'Nama lengkap wajib diisi').max(200, 'Nama maksimal 200 karakter'),
 });
 
+export const updatePesertaBody = addPesertaBody;
+
 export const setAbsensiBody = z.object({
   entries: z
     .array(

@@ -21,6 +21,7 @@ import {
   toggleMateri,
   updateJadwal,
   updateMateri,
+  updatePeserta,
 } from './ojt.repository.js';
 import {
   addQuestion,
@@ -58,6 +59,7 @@ import {
   toggleMateriBody,
   updateJadwalBody,
   updateMateriBody,
+  updatePesertaBody,
 } from './ojt.schema.js';
 
 const fail = (response, status, code, message, details) => {
@@ -270,6 +272,26 @@ ojtRouter.post('/batches/:id/peserta', async (request, response, next) => {
       fail(response, 409, 'DUPLIKAT', 'Kode peserta sudah dipakai pada batch ini.');
       return;
     }
+    next(error);
+  }
+});
+
+ojtRouter.patch('/peserta/:pesertaId', async (request, response, next) => {
+  if (!requireHumanCapital(response, response.locals.actor)) return;
+  const parsedId = idParam.safeParse(request.params.pesertaId);
+  const parsed = updatePesertaBody.safeParse(request.body);
+  if (!parsedId.success || !parsed.success) {
+    fail(response, 400, 'VALIDATION_ERROR', 'Periksa kembali isian yang ditandai.', parsed.success ? undefined : fieldErrors(parsed.error));
+    return;
+  }
+  try {
+    const updated = await updatePeserta(parsedId.data, parsed.data.namaLengkap);
+    if (!updated) {
+      fail(response, 404, 'PESERTA_NOT_FOUND', 'Peserta OJT tidak ditemukan.');
+      return;
+    }
+    response.status(200).json({ id: parsedId.data, namaLengkap: parsed.data.namaLengkap });
+  } catch (error) {
     next(error);
   }
 });

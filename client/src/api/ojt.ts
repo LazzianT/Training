@@ -53,6 +53,12 @@ export const addOjtPeserta = (token: string, batchId: number, body: AddOjtPesert
     method: 'POST',
   });
 
+export const updateOjtPeserta = (token: string, pesertaId: number, body: { namaLengkap: string }) =>
+  call<{ id: number; namaLengkap: string }>(`/api/ojt/admin/peserta/${pesertaId}`, {
+    ...admin(token, body),
+    method: 'PATCH',
+  });
+
 export const removeOjtPeserta = (token: string, pesertaId: number) =>
   call<void>(`/api/ojt/admin/peserta/${pesertaId}`, { ...admin(token), method: 'DELETE' });
 
