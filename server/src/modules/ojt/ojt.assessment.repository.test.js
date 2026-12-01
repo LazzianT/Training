@@ -20,4 +20,17 @@ describe('listQuestions', () => {
     expect(query.mock.calls[0][0]).toContain('image_data');
     expect(query.mock.calls[0][0]).not.toContain('option_a_image');
   });
+
+  it('maps missing question images to null', async () => {
+    query.mockResolvedValue({ recordset: [
+      { id: 3, type: 'pg', question_no: 3, question_text: 'No image', image_data: null },
+      { id: 4, type: 'essay', question_no: 4, question_text: 'Legacy row' },
+    ] });
+    const { listQuestions } = await import('./ojt.assessment.repository.js');
+
+    await expect(listQuestions(76)).resolves.toEqual([
+      { id: 3, type: 'pg', number: 3, text: 'No image', image: null },
+      { id: 4, type: 'essay', number: 4, text: 'Legacy row', image: null },
+    ]);
+  });
 });
