@@ -68,17 +68,6 @@ export const OptionEditor = ({ values, correct, images, onChange, onImageChange,
               aria-label={`Teks pilihan ${key}. Tempel gambar dengan Ctrl+V`}
             />
             {optionImageFor(images, key) ? <img src={optionImageFor(images, key)} alt={`Gambar pilihan ${key}`} className="max-h-20 max-w-24 border border-slate-200 object-contain" /> : null}
-            <label className="flex cursor-pointer items-center px-2 text-xs text-slate-600 underline" aria-label={`Pilih gambar pilihan ${key}`}>
-              Gambar
-              <input type="file" accept="image/png,image/jpeg,image/gif,image/webp" className="sr-only" onChange={(event) => {
-                const file = event.target.files?.[0];
-                if (!file) return;
-                const reader = new FileReader();
-                reader.onload = () => onImageChange(key, String(reader.result));
-                reader.readAsDataURL(file);
-                event.target.value = '';
-              }} />
-            </label>
             {optionImageFor(images, key) && <button type="button" className="px-2 text-xs text-slate-600 underline" onClick={() => onImageChange(key, '')} aria-label={`Hapus gambar pilihan ${key}`}>Hapus</button>}
           </div>
         );
