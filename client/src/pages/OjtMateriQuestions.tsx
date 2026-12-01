@@ -16,6 +16,7 @@ import { ApiRequestError } from '../api/auth.js';
 import { useConfirm } from '../components/ConfirmDialog.js';
 import { useToast } from '../components/Toast.js';
 import { OptionEditor } from '../components/OptionEditor.js';
+import { SavedQuestionImage } from '../components/SavedQuestionImage.js';
 import { Button, Field, Panel, Segmented, inputClass, textareaClass } from '../components/ui/index.js';
 
 type Draft = {
@@ -356,13 +357,7 @@ export const OjtMateriQuestionsPage = () => {
                       </span>
                     </div>
                     <p className="mt-1 line-clamp-2 text-xs text-slate-500">{question.text}</p>
-                    {question.image && (
-                      <img
-                        src={question.image}
-                        alt={`Gambar soal ke-${question.number}`}
-                        className="mt-2 max-h-32 max-w-48 border border-slate-200 object-contain"
-                      />
-                    )}
+                    <SavedQuestionImage image={question.image} number={question.number} />
                   </div>
                   <button
                     type="button"
