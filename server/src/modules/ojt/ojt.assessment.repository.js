@@ -207,9 +207,9 @@ export const addQuestion = async (testSetId, input) => {
 
 export const listQuestions = async (testSetId) => {
   const result = await query(`
-    SELECT 'pg' AS type, id, question_no, question_text FROM dbo.training_ojt_question_pg WHERE test_set_id = @id
+    SELECT 'pg' AS type, id, question_no, question_text, image_data FROM dbo.training_ojt_question_pg WHERE test_set_id = @id
     UNION ALL
-    SELECT 'essay' AS type, id, question_no, question_text FROM dbo.training_ojt_question_essay WHERE test_set_id = @id
+    SELECT 'essay' AS type, id, question_no, question_text, image_data FROM dbo.training_ojt_question_essay WHERE test_set_id = @id
     ORDER BY question_no;`,
     (request) => request.input('id', sql.Int, testSetId),
   );
@@ -218,6 +218,7 @@ export const listQuestions = async (testSetId) => {
     type: row.type,
     number: Number(row.question_no),
     text: row.question_text,
+    image: row.image_data ?? null,
   }));
 };
 

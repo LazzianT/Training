@@ -357,7 +357,7 @@ export type SetOjtAbsensiRequest = {
   entries: { pesertaId: number; tanggal: string; status: OjtAttendanceStatus; catatan?: string | null }[];
 };
 
-export type OjtSavedQuestion = { id: number; type: 'pg' | 'essay'; number: number; text: string };
+export type OjtSavedQuestion = { id: number; type: 'pg' | 'essay'; number: number; text: string; image?: string | null };
 
 export type OjtQuestionInput = {
   type: 'pg' | 'essay';

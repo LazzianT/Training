@@ -356,6 +356,13 @@ export const OjtMateriQuestionsPage = () => {
                       </span>
                     </div>
                     <p className="mt-1 line-clamp-2 text-xs text-slate-500">{question.text}</p>
+                    {question.image && (
+                      <img
+                        src={question.image}
+                        alt={`Gambar soal ke-${question.number}`}
+                        className="mt-2 max-h-32 max-w-48 border border-slate-200 object-contain"
+                      />
+                    )}
                   </div>
                   <button
                     type="button"
