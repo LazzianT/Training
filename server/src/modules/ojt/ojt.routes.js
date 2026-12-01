@@ -1,7 +1,8 @@
 import { Router } from 'express';
 import { z } from 'zod';
 import { authenticate } from '../../middleware/authenticate.js';
-import { publicAppUrl } from '../../config.js';
+import { config, publicAppUrl } from '../../config.js';
+import { storeQuestionImage } from '../assessment/question-image-storage.js';
 import {
   addPeserta,
   createBatch,
@@ -30,6 +31,7 @@ import {
   createQr,
   deleteQuestion,
   ensureTestSet,
+  ensureOjtQuestionImageSchema,
   findPeserta,
   findPublishedTestSet,
   findTestSet,
@@ -562,7 +564,8 @@ const questionBody = z.object({
   correct: z.enum(['A', 'B', 'C', 'D']).optional(),
   instructions: z.string().trim().max(20_000).optional(),
   answerGuide: z.string().trim().max(20_000).optional(),
-  imageData: z.string().max(2_000_000).optional(),
+  imageData: z.string().max(4_000_000).optional(),
+  optionImages: z.object({ A: z.string().max(4_000_000).optional(), B: z.string().max(4_000_000).optional(), C: z.string().max(4_000_000).optional(), D: z.string().max(4_000_000).optional() }).optional(),
   point: z.coerce.number().min(0).max(1000).optional(),
 });
 
@@ -577,6 +580,22 @@ ojtRouter.get('/test-sets/:testSetId/questions', async (request, response, next)
     response.status(200).json(await listQuestions(parsedId.data));
   } catch (error) {
     next(error);
+  }
+});
+
+ojtRouter.post('/question-images', async (request, response) => {
+  if (!requireHumanCapital(response, response.locals.actor)) return;
+  const body = z.object({ testSetId: idParam, imageData: z.string().max(4_000_000) }).safeParse(request.body ?? {});
+  if (!body.success) return fail(response, 400, 'VALIDATION_ERROR', 'Gambar tidak valid.');
+  let saved;
+  try {
+    const testSet = await findTestSet(body.data.testSetId);
+    if (!testSet || testSet.status !== 'draft') return fail(response, 409, 'QUESTION_LOCKED', 'Bank soal sudah terbit atau tidak ditemukan.');
+    saved = await storeQuestionImage(body.data.imageData, config.UPLOAD_ROOT);
+    response.status(201).json({ url: saved.url });
+  } catch (error) {
+    if (saved) await saved.remove().catch(() => {});
+    response.status(400).json({ error: { code: 'INVALID_IMAGE', message: error.message } });
   }
 });
 
@@ -596,6 +615,7 @@ ojtRouter.post('/test-sets/:testSetId/questions', async (request, response, next
     }
   }
   try {
+    await ensureOjtQuestionImageSchema();
     await addQuestion(parsedId.data, parsed.data);
     response.status(201).json({ ok: true });
   } catch (error) {

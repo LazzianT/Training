@@ -370,6 +370,7 @@ export type OjtQuestionInput = {
   instructions?: string;
   answerGuide?: string;
   imageData?: string;
+  optionImages?: Partial<Record<'A' | 'B' | 'C' | 'D', string>>;
   point?: number;
 };
 
@@ -449,6 +450,7 @@ export type OjtQuestion = {
   number: number;
   text: string;
   image: string | null;
+  optionImages?: Partial<Record<'A' | 'B' | 'C' | 'D', string | null>>;
   options: Record<string, string>;
 };
 

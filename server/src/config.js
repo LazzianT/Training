@@ -37,6 +37,7 @@ const environmentSchema = z.object({
   REFRESH_TOKEN_PEPPER: z.string().min(32).default('development-only-refresh-pepper-32chars'),
   UPLOAD_ROOT: z.string().default('./data/uploads'),
   MAX_UPLOAD_BYTES: z.coerce.number().int().positive().default(5 * 1024 * 1024),
+  QUESTION_IMAGE_MAX_BYTES: z.coerce.number().int().positive().default(2 * 1024 * 1024),
   WHATSAPP_PROVIDER: z.string().default(''),
   WHATSAPP_API_KEY: z.string().default(''),
 });

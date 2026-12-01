@@ -2,7 +2,8 @@ import { Router } from 'express';
 import { z } from 'zod';
 import sql from 'mssql';
 import { authenticate } from '../../middleware/authenticate.js';
-import { publicAppUrl } from '../../config.js';
+import { config, publicAppUrl } from '../../config.js';
+import { storeQuestionImage } from './question-image-storage.js';
 import { query } from '../../db/pool.js';
 import { addEssayQuestion, addMultipleChoiceQuestion, createQrAccess, createTestSet, deleteEmptyTestSet, deleteQuestion, getAssessmentQrReadiness, getAssessmentResults, getPublicAssessment, listEventParticipants, listQuestions, listQrAccess, listTestSets, publishTestSet, resolveQrAccess, submitAttendance, submitFeedback, submitPublicAssessment } from './assessment.repository.js';
 import { getEvent } from '../event/event.repository.js';
@@ -10,7 +11,7 @@ import { getEvent } from '../event/event.repository.js';
 const purpose = z.enum(['pre_test', 'post_test', 'feedback', 'attendance']);
 const idSchema = z.coerce.number().int().positive();
 const testType = z.enum(['pg', 'essay', 'mixed']);
-const questionBody = z.object({ type: z.enum(['pg', 'essay']), text: z.string().trim().min(1).max(2000), a: z.string().trim().max(1000).optional(), b: z.string().trim().max(1000).optional(), c: z.string().trim().max(1000).optional(), d: z.string().trim().max(1000).optional(), correct: z.enum(['A', 'B', 'C', 'D']).optional(), instructions: z.string().max(5000).optional().nullable(), answerGuide: z.string().max(10000).optional().nullable(), imageData: z.string().max(8_000_000).optional().nullable(), point: z.coerce.number().positive().max(1000).default(1) }).superRefine((value, context) => { if (value.type === 'pg' && (!value.a || !value.b || !value.c || !value.d || !value.correct)) context.addIssue({ code: 'custom', message: 'Pilihan dan kunci jawaban PG wajib diisi.' }); });
+const questionBody = z.object({ type: z.enum(['pg', 'essay']), text: z.string().trim().min(1).max(2000), a: z.string().trim().max(1000).optional(), b: z.string().trim().max(1000).optional(), c: z.string().trim().max(1000).optional(), d: z.string().trim().max(1000).optional(), correct: z.enum(['A', 'B', 'C', 'D']).optional(), instructions: z.string().max(5000).optional().nullable(), answerGuide: z.string().max(10000).optional().nullable(), imageData: z.string().max(8_000_000).optional().nullable(), optionImages: z.object({ A: z.string().max(4_000_000).optional(), B: z.string().max(4_000_000).optional(), C: z.string().max(4_000_000).optional(), D: z.string().max(4_000_000).optional() }).optional(), point: z.coerce.number().positive().max(1000).default(1) }).superRefine((value, context) => { if (value.type === 'pg' && (!value.a || !value.b || !value.c || !value.d || !value.correct)) context.addIssue({ code: 'custom', message: 'Pilihan dan kunci jawaban PG wajib diisi.' }); });
 const questionType = z.enum(['pg', 'essay']);
 const publicIdentity = z.object({ nip: z.string().trim().min(1).max(50) });
 const answersBody = z.object({ nip: z.string().trim().min(1).max(50), answers: z.array(z.object({ questionId: z.coerce.number().int().positive(), answer: z.enum(['A', 'B', 'C', 'D']) })).max(500) });
@@ -166,6 +167,23 @@ assessmentRouter.post('/events/:id/tests', async (request, response, next) => {
     if (!await canManage(request, response, parsed.data)) return response.status(403).json({ error: { code: 'FORBIDDEN', message: 'Tidak berwenang.' } });
     response.status(201).json(await createTestSet(parsed.data, type.data, response.locals.actor.nip));
   } catch (error) { next(error); }
+});
+
+assessmentRouter.post('/question-images', async (request, response) => {
+  const body = z.object({ imageData: z.string().max(4_000_000) }).safeParse(request.body);
+  if (!body.success) return response.status(400).json({ error: { code: 'VALIDATION_ERROR', message: 'Gambar tidak valid.' } });
+  const testSetId = idSchema.safeParse(request.body?.testSetId);
+  if (!testSetId.success) return response.status(400).json({ error: { code: 'VALIDATION_ERROR', message: 'Test set tidak valid.' } });
+  let saved;
+  try {
+    const { recordset } = await query('SELECT TOP 1 event_id FROM dbo.training_test_set WHERE id=@id AND status=\'draft\'', (r) => r.input('id', sql.Int, testSetId.data));
+    if (!recordset[0] || !await canManage(request, response, recordset[0].event_id)) return response.status(403).json({ error: { code: 'FORBIDDEN', message: 'Tidak berwenang.' } });
+    saved = await storeQuestionImage(body.data.imageData, config.UPLOAD_ROOT);
+    response.status(201).json({ url: saved.url });
+  } catch (error) {
+    if (saved) await saved.remove().catch(() => {});
+    return response.status(400).json({ error: { code: 'INVALID_IMAGE', message: error.message } });
+  }
 });
 
 assessmentRouter.post('/tests/:id/questions', async (request, response, next) => {

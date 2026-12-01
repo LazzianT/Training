@@ -103,7 +103,7 @@ export const createTestSet = (token: string, eventId: number, type: TestSet['typ
 export const fetchTestSets = (token: string, eventId: number) =>
   call<TestSet[]>(`/api/assessment/events/${eventId}/tests`, { headers: authHeaders(token) });
 
-export const addTestQuestion = (token: string, testSetId: number, body: { type: 'pg' | 'essay'; text: string; a?: string; b?: string; c?: string; d?: string; correct?: string; instructions?: string; answerGuide?: string; imageData?: string; point: number }) =>
+export const addTestQuestion = (token: string, testSetId: number, body: { type: 'pg' | 'essay'; text: string; a?: string; b?: string; c?: string; d?: string; correct?: string; instructions?: string; answerGuide?: string; imageData?: string; optionImages?: Record<'A' | 'B' | 'C' | 'D', string>; point: number }) =>
   call<{ id: number }>(`/api/assessment/tests/${testSetId}/questions`, {
     method: 'POST', headers: { ...authHeaders(token), 'Content-Type': 'application/json' }, body: JSON.stringify(body),
   });

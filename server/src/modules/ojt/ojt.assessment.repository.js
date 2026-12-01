@@ -1,6 +1,8 @@
 import { createHash, randomBytes, randomUUID } from 'node:crypto';
 import sql from 'mssql';
 import { query } from '../../db/pool.js';
+import { config } from '../../config.js';
+import { storeQuestionImage } from '../assessment/question-image-storage.js';
 
 /*
   The OJT assessment chain, keyed on materi_id and peserta_id instead of
@@ -133,6 +135,14 @@ export const getAssessmentSummary = async (batchId) => {
   }));
 };
 
+export const ensureOjtQuestionImageSchema = async () => query(`
+  IF COL_LENGTH('dbo.training_ojt_question_pg', 'image_data') IS NULL ALTER TABLE dbo.training_ojt_question_pg ADD image_data nvarchar(max) NULL;
+  IF COL_LENGTH('dbo.training_ojt_question_pg', 'option_a_image') IS NULL ALTER TABLE dbo.training_ojt_question_pg ADD option_a_image nvarchar(500) NULL;
+  IF COL_LENGTH('dbo.training_ojt_question_pg', 'option_b_image') IS NULL ALTER TABLE dbo.training_ojt_question_pg ADD option_b_image nvarchar(500) NULL;
+  IF COL_LENGTH('dbo.training_ojt_question_pg', 'option_c_image') IS NULL ALTER TABLE dbo.training_ojt_question_pg ADD option_c_image nvarchar(500) NULL;
+  IF COL_LENGTH('dbo.training_ojt_question_pg', 'option_d_image') IS NULL ALTER TABLE dbo.training_ojt_question_pg ADD option_d_image nvarchar(500) NULL;
+`);
+
 export const addQuestion = async (testSetId, input) => {
   if (input.type === 'essay') {
     const next = await query(
@@ -156,14 +166,24 @@ export const addQuestion = async (testSetId, input) => {
     return;
   }
 
+  const uploaded = [];
+  try {
+    const imageUrls = [];
+    for (const image of [input.imageData, input.optionImages?.A, input.optionImages?.B, input.optionImages?.C, input.optionImages?.D]) {
+      if (!image?.startsWith('data:')) { imageUrls.push(image || null); continue; }
+      const saved = await storeQuestionImage(image, config.UPLOAD_ROOT);
+      uploaded.push(saved);
+      imageUrls.push(saved.url);
+    }
+    const [questionImage, optionA, optionB, optionC, optionD] = imageUrls;
   const next = await query(
     `SELECT ISNULL(MAX(question_no), 0) + 1 AS next_no FROM dbo.training_ojt_question_pg WHERE test_set_id = @id;`,
     (request) => request.input('id', sql.Int, testSetId),
   );
   await query(
     `INSERT INTO dbo.training_ojt_question_pg
-       (test_set_id, question_no, question_text, option_a, option_b, option_c, option_d, correct_answer, image_data, point)
-     VALUES (@setId, @no, @text, @a, @b, @c, @d, @correct, @image, @point);`,
+       (test_set_id, question_no, question_text, option_a, option_b, option_c, option_d, correct_answer, image_data, option_a_image, option_b_image, option_c_image, option_d_image, point)
+     VALUES (@setId, @no, @text, @a, @b, @c, @d, @correct, @image, @imageA, @imageB, @imageC, @imageD, @point);`,
     (request) =>
       request
         .input('setId', sql.Int, testSetId)
@@ -174,9 +194,15 @@ export const addQuestion = async (testSetId, input) => {
         .input('c', sql.NVarChar(1000), input.c)
         .input('d', sql.NVarChar(1000), input.d)
         .input('correct', sql.Char(1), input.correct)
-        .input('image', sql.NVarChar(sql.MAX), input.imageData ?? null)
+        .input('image', sql.NVarChar(500), questionImage)
+        .input('imageA', sql.NVarChar(500), optionA).input('imageB', sql.NVarChar(500), optionB)
+        .input('imageC', sql.NVarChar(500), optionC).input('imageD', sql.NVarChar(500), optionD)
         .input('point', sql.Decimal(8, 2), input.point ?? 1),
-  );
+    );
+  } catch (error) {
+    await Promise.allSettled(uploaded.map((image) => image.remove()));
+    throw error;
+  }
 };
 
 export const listQuestions = async (testSetId) => {
@@ -452,7 +478,7 @@ export const getSession = async (sessionId) => {
 
 export const loadAssessment = async (testSetId) => {
   const result = await query(`
-    SELECT id, question_no, question_text, option_a, option_b, option_c, option_d, image_data
+    SELECT id, question_no, question_text, option_a, option_b, option_c, option_d, image_data, option_a_image, option_b_image, option_c_image, option_d_image
     FROM dbo.training_ojt_question_pg WHERE test_set_id = @id ORDER BY question_no;`,
     (request) => request.input('id', sql.Int, testSetId),
   );
@@ -461,6 +487,7 @@ export const loadAssessment = async (testSetId) => {
     number: Number(row.question_no),
     text: row.question_text,
     image: row.image_data ?? null,
+    optionImages: { A: row.option_a_image ?? null, B: row.option_b_image ?? null, C: row.option_c_image ?? null, D: row.option_d_image ?? null },
     options: {
       A: row.option_a,
       B: row.option_b,

@@ -1,11 +1,17 @@
 import { createHash, randomBytes, randomUUID } from 'node:crypto';
 import sql from 'mssql';
 import { query } from '../../db/pool.js';
+import { config } from '../../config.js';
+import { storeQuestionImage } from './question-image-storage.js';
 
 export const ensureAssessmentSchema = async () => {
   await query(`
     IF COL_LENGTH('dbo.training_question_pg', 'image_data') IS NULL
       ALTER TABLE dbo.training_question_pg ADD image_data nvarchar(max) NULL;
+    IF COL_LENGTH('dbo.training_question_pg', 'option_a_image') IS NULL ALTER TABLE dbo.training_question_pg ADD option_a_image nvarchar(500) NULL;
+    IF COL_LENGTH('dbo.training_question_pg', 'option_b_image') IS NULL ALTER TABLE dbo.training_question_pg ADD option_b_image nvarchar(500) NULL;
+    IF COL_LENGTH('dbo.training_question_pg', 'option_c_image') IS NULL ALTER TABLE dbo.training_question_pg ADD option_c_image nvarchar(500) NULL;
+    IF COL_LENGTH('dbo.training_question_pg', 'option_d_image') IS NULL ALTER TABLE dbo.training_question_pg ADD option_d_image nvarchar(500) NULL;
     IF COL_LENGTH('dbo.training_question_essay', 'image_data') IS NULL
       ALTER TABLE dbo.training_question_essay ADD image_data nvarchar(max) NULL;
     IF COL_LENGTH('dbo.training_absensi', 'signature_data') IS NULL
@@ -140,20 +146,36 @@ export const deleteEmptyTestSet = async (testSetId) => {
 };
 
 export const addMultipleChoiceQuestion = async (testSetId, input) => {
-  const { recordset } = await query(`
+  const savedImages = [];
+  try {
+    const imageUrls = [];
+    for (const image of [input.imageData, input.optionImages?.A, input.optionImages?.B, input.optionImages?.C, input.optionImages?.D]) {
+      if (!image?.startsWith('data:')) { imageUrls.push(image || null); continue; }
+      const saved = await storeQuestionImage(image, config.UPLOAD_ROOT);
+      savedImages.push(saved);
+      imageUrls.push(saved.url);
+    }
+    const [questionImage, optionA, optionB, optionC, optionD] = imageUrls;
+    const { recordset } = await query(`
     INSERT INTO dbo.training_question_pg
-      (test_set_id, question_no, question_text, option_a, option_b, option_c, option_d, correct_answer, image_data, point)
-    SELECT @testSetId, COALESCE(MAX(question_no), 0) + 1, @questionText, @a, @b, @c, @d, @correct, @imageData, @point
+      (test_set_id, question_no, question_text, option_a, option_b, option_c, option_d, correct_answer, image_data, option_a_image, option_b_image, option_c_image, option_d_image, point)
+    SELECT @testSetId, COALESCE(MAX(question_no), 0) + 1, @questionText, @a, @b, @c, @d, @correct, @imageData, @imageA, @imageB, @imageC, @imageD, @point
     FROM dbo.training_question_pg WHERE test_set_id = @testSetId;
     UPDATE dbo.training_test_set SET question_count = (SELECT COUNT(*) FROM dbo.training_question_pg WHERE test_set_id = @testSetId) WHERE id = @testSetId;
     SELECT TOP 1 id, question_no FROM dbo.training_question_pg WHERE test_set_id = @testSetId ORDER BY id DESC;`,
     (request) => request.input('testSetId', sql.Int, testSetId).input('questionText', sql.NVarChar(2000), input.text)
       .input('a', sql.NVarChar(1000), input.a).input('b', sql.NVarChar(1000), input.b).input('c', sql.NVarChar(1000), input.c)
       .input('d', sql.NVarChar(1000), input.d).input('correct', sql.Char(1), input.correct)
-      .input('imageData', sql.NVarChar(sql.MAX), input.imageData ?? null)
+      .input('imageData', sql.NVarChar(500), questionImage)
+      .input('imageA', sql.NVarChar(500), optionA).input('imageB', sql.NVarChar(500), optionB)
+      .input('imageC', sql.NVarChar(500), optionC).input('imageD', sql.NVarChar(500), optionD)
       .input('point', sql.Decimal(8, 2), input.point),
-  );
-  return recordset[0];
+    );
+    return recordset[0];
+  } catch (error) {
+    await Promise.allSettled(savedImages.map((image) => image.remove()));
+    throw error;
+  }
 };
 
 export const addEssayQuestion = async (testSetId, input) => {
@@ -283,8 +305,8 @@ export const getPublicAssessment = async (token, nip) => {
   const context = await publicContext(token, nip.trim());
   if (!context || context.reason) return context;
   if (context.access.purpose === 'feedback') return { ...context.access, questions: [], sessionId: null };
-  const { recordset } = await query(`SELECT id, question_no, question_text, option_a, option_b, option_c, option_d FROM dbo.training_question_pg WHERE test_set_id=@testSetId ORDER BY question_no`, (request) => request.input('testSetId', sql.Int, context.testSetId));
-  return { ...context.access, sessionId: null, questions: recordset.map((row) => ({ id: row.id, number: row.question_no, text: row.question_text, options: { A: row.option_a, B: row.option_b, C: row.option_c, D: row.option_d } })) };
+  const { recordset } = await query(`SELECT id, question_no, question_text, option_a, option_b, option_c, option_d, image_data, option_a_image, option_b_image, option_c_image, option_d_image FROM dbo.training_question_pg WHERE test_set_id=@testSetId ORDER BY question_no`, (request) => request.input('testSetId', sql.Int, context.testSetId));
+  return { ...context.access, sessionId: null, questions: recordset.map((row) => ({ id: row.id, number: row.question_no, text: row.question_text, image: row.image_data ?? null, options: { A: row.option_a, B: row.option_b, C: row.option_c, D: row.option_d }, optionImages: { A: row.option_a_image ?? null, B: row.option_b_image ?? null, C: row.option_c_image ?? null, D: row.option_d_image ?? null } })) };
 };
 
 export const submitPublicAssessment = async (token, nip, answers) => {

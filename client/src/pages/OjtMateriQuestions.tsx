@@ -29,6 +29,7 @@ type Draft = {
   instructions: string;
   answerGuide: string;
   imageData: string;
+  optionImages: Record<'A' | 'B' | 'C' | 'D', string>;
   point: number;
 };
 
@@ -43,6 +44,7 @@ const empty = (): Draft => ({
   instructions: '',
   answerGuide: '',
   imageData: '',
+  optionImages: { A: '', B: '', C: '', D: '' },
   point: 1,
 });
 
@@ -142,6 +144,7 @@ export const OjtMateriQuestionsPage = () => {
     setDrafts((items) => items.map((item, i) => (i === index ? { ...item, [key]: value } : item)));
 
   const paste = (index: number, event: ClipboardEvent<HTMLDivElement>) => {
+    if (event.defaultPrevented) return;
     const image = [...event.clipboardData.items].find((item) => item.type.startsWith('image/'));
     if (!image) return;
     event.preventDefault();
@@ -151,6 +154,8 @@ export const OjtMateriQuestionsPage = () => {
     reader.onload = () => update(index, 'imageData', String(reader.result));
     reader.readAsDataURL(file);
   };
+
+  const updateOptionImage = (index: number, key: 'A' | 'B' | 'C' | 'D', value: string) => setDrafts((items) => items.map((item, i) => i === index ? { ...item, optionImages: { ...item.optionImages, [key]: value } } : item));
 
   const addSection = () => setDrafts((items) => [...items, empty()]);
 
@@ -181,6 +186,7 @@ export const OjtMateriQuestionsPage = () => {
         // letting it widen here would push the mismatch to the API boundary.
         correct: drafts[index].correct as 'A' | 'B' | 'C' | 'D',
         imageData: drafts[index].imageData || undefined,
+        optionImages: drafts[index].optionImages,
       });
       const questions = await fetchOjtQuestions(session.accessToken, set.id);
       setSavedQuestions(questions);
@@ -472,10 +478,12 @@ export const OjtMateriQuestionsPage = () => {
                 <div className="mt-2">
                   <OptionEditor
                     values={{ A: draft.a, B: draft.b, C: draft.c, D: draft.d }}
+                    images={draft.optionImages}
                     correct={draft.correct}
                     onChange={(key, value) =>
                       update(index, key.toLowerCase() as 'a' | 'b' | 'c' | 'd', value)
                     }
+                    onImageChange={(key, value) => updateOptionImage(index, key, value)}
                     onCorrectChange={(key) => update(index, 'correct', key)}
                   />
                 </div>
