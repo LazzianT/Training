@@ -9,14 +9,14 @@ describe('listQuestions', () => {
 
   it('maps question images for PG and essay, not option images', async () => {
     query.mockResolvedValue({ recordset: [
-      { id: 1, type: 'pg', question_no: 1, question_text: 'PG', image_data: '/uploads/pg.png', option_a: 'A', option_b: 'B', option_c: 'C', option_d: 'D', correct_answer: 'A' },
-      { id: 2, type: 'essay', question_no: 2, question_text: 'Essay', image_data: 'data:image/png;base64,abc' },
+      { id: 1, type: 'pg', question_no: 1, question_text: 'PG', image_data: '/uploads/pg.png', option_a: 'A', option_b: 'B', option_c: 'C', option_d: 'D', correct_answer: 'A', point: 2 },
+      { id: 2, type: 'essay', question_no: 2, question_text: 'Essay', image_data: 'data:image/png;base64,abc', point: 5 },
     ] });
     const { listQuestions } = await import('./ojt.assessment.repository.js');
 
     await expect(listQuestions(76)).resolves.toEqual([
-      { id: 1, type: 'pg', number: 1, text: 'PG', image: '/uploads/pg.png', options: { A: 'A', B: 'B', C: 'C', D: 'D' }, correct: 'A' },
-      { id: 2, type: 'essay', number: 2, text: 'Essay', image: 'data:image/png;base64,abc' },
+      { id: 1, type: 'pg', number: 1, text: 'PG', image: '/uploads/pg.png', options: { A: 'A', B: 'B', C: 'C', D: 'D' }, correct: 'A', point: 2 },
+      { id: 2, type: 'essay', number: 2, text: 'Essay', image: 'data:image/png;base64,abc', point: 5 },
     ]);
     expect(query.mock.calls[0][0]).toContain('image_data');
     expect(query.mock.calls[0][0]).not.toContain('option_a_image');
@@ -25,28 +25,63 @@ describe('listQuestions', () => {
 
   it('includes options and answer key for PG rows only', async () => {
     query.mockResolvedValue({ recordset: [
-      { id: 7, type: 'pg', question_no: 1, question_text: 'PG?', option_a: 'A text', option_b: 'B text', option_c: 'C text', option_d: 'D text', correct_answer: 'C' },
-      { id: 8, type: 'essay', question_no: 2, question_text: 'Essay?' },
+      { id: 7, type: 'pg', question_no: 1, question_text: 'PG?', option_a: 'A text', option_b: 'B text', option_c: 'C text', option_d: 'D text', correct_answer: 'C', point: 1 },
+      { id: 8, type: 'essay', question_no: 2, question_text: 'Essay?', point: 1 },
     ] });
     const { listQuestions } = await import('./ojt.assessment.repository.js');
 
     await expect(listQuestions(76)).resolves.toEqual([
-      { id: 7, type: 'pg', number: 1, text: 'PG?', image: null, options: { A: 'A text', B: 'B text', C: 'C text', D: 'D text' }, correct: 'C' },
-      { id: 8, type: 'essay', number: 2, text: 'Essay?', image: null },
+      { id: 7, type: 'pg', number: 1, text: 'PG?', image: null, options: { A: 'A text', B: 'B text', C: 'C text', D: 'D text' }, correct: 'C', point: 1 },
+      { id: 8, type: 'essay', number: 2, text: 'Essay?', image: null, point: 1 },
     ]);
   });
 
   it('maps missing question images to null', async () => {
     query.mockResolvedValue({ recordset: [
-      { id: 3, type: 'pg', question_no: 3, question_text: 'No image', image_data: null, option_a: 'A', option_b: 'B', option_c: 'C', option_d: 'D', correct_answer: 'A' },
-      { id: 4, type: 'essay', question_no: 4, question_text: 'Legacy row' },
+      { id: 3, type: 'pg', question_no: 3, question_text: 'No image', image_data: null, option_a: 'A', option_b: 'B', option_c: 'C', option_d: 'D', correct_answer: 'A', point: 1 },
+      { id: 4, type: 'essay', question_no: 4, question_text: 'Legacy row', point: 1 },
     ] });
     const { listQuestions } = await import('./ojt.assessment.repository.js');
 
     await expect(listQuestions(76)).resolves.toEqual([
-      { id: 3, type: 'pg', number: 3, text: 'No image', image: null, options: { A: 'A', B: 'B', C: 'C', D: 'D' }, correct: 'A' },
-      { id: 4, type: 'essay', number: 4, text: 'Legacy row', image: null },
+      { id: 3, type: 'pg', number: 3, text: 'No image', image: null, options: { A: 'A', B: 'B', C: 'C', D: 'D' }, correct: 'A', point: 1 },
+      { id: 4, type: 'essay', number: 4, text: 'Legacy row', image: null, point: 1 },
     ]);
+  });
+});
+
+describe('updateOjtQuestionPoint', () => {
+  beforeEach(() => {
+    query.mockReset();
+    transaction.mockReset();
+  });
+
+  it('updates essay max point without recalculating saved essay grades', async () => {
+    const statements = [];
+    transaction.mockImplementation(async (callback) => callback(() => ({
+      input(name, _type, value) { this[name] = value; return this; },
+      async query(statement) { statements.push(statement); return { rowsAffected: [statement.includes('training_ojt_question_pg AS question') ? 0 : 1] }; }
+    })));
+    const { updateOjtQuestionPoint } = await import('./ojt.assessment.repository.js');
+
+    await expect(updateOjtQuestionPoint(12, 34, 8)).resolves.toBe(true);
+    expect(statements).toHaveLength(2);
+    expect(statements[1]).toContain('SET max_point = @point');
+    expect(statements[1]).not.toContain('training_ojt_answer_grade_essay');
+  });
+
+  it('updates PG point and recalculates saved grades transactionally', async () => {
+    const statements = [];
+    transaction.mockImplementation(async (callback) => callback(() => ({
+      input(name, _type, value) { this[name] = value; return this; },
+      async query(statement) { statements.push(statement); return { rowsAffected: [1] }; },
+    })));
+    const { updateOjtQuestionPoint } = await import('./ojt.assessment.repository.js');
+
+    await expect(updateOjtQuestionPoint(12, 34, 4)).resolves.toBe(true);
+    expect(statements).toHaveLength(2);
+    expect(statements[0]).toContain('SET point = @point');
+    expect(statements[1]).toContain('CASE WHEN a.answer = q.correct_answer THEN q.point ELSE 0 END');
   });
 });
 
@@ -105,7 +140,7 @@ describe('updateQuestionAnswerKey', () => {
 
   it('returns false without recalculating when question is outside the test set', async () => {
     const statements = [];
-    transaction.mockImplementation(async (work) => work(() => ({
+    transaction.mockImplementation(async (callback) => callback(() => ({
       input(name, _type, value) { this[name] = value; return this; },
       async query(statement) { statements.push(statement); return { rowsAffected: [0] }; },
     })));

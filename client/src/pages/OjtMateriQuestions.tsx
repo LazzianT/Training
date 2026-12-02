@@ -9,6 +9,7 @@ import {
   fetchOjtMateriTestSet,
   fetchOjtQuestions,
   updateOjtQuestionAnswerKey,
+  updateOjtQuestionPoint,
   publishOjtTestSet,
   unpublishOjtTestSet,
 } from '../api/ojt.js';
@@ -86,6 +87,8 @@ export const OjtMateriQuestionsPage = () => {
   const [savedQuestions, setSavedQuestions] = useState<OjtSavedQuestion[]>([]);
   const [saving, setSaving] = useState<number | null>(null);
   const [savingKey, setSavingKey] = useState<number | null>(null);
+  const [pointDrafts, setPointDrafts] = useState<Record<number, string>>({});
+  const [savingPoint, setSavingPoint] = useState<number | null>(null);
   const [testSetId, setTestSetId] = useState<number | null>(null);
   const [testStatus, setTestStatus] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
@@ -274,6 +277,26 @@ export const OjtMateriQuestionsPage = () => {
     }
   };
 
+  const changePoint = async (question: OjtSavedQuestion, value: string) => {
+    if (!session || !testSetId || value.trim() === '') return;
+    const point = Number(value);
+    if (!Number.isFinite(point) || point < 0 || point > 1000) {
+      push({ tone: 'danger', title: 'Bobot tidak valid', description: 'Masukkan nilai 0 sampai 1000.' });
+      return;
+    }
+    setSavingPoint(question.id);
+    try {
+      await updateOjtQuestionPoint(session.accessToken, testSetId, question.id, point);
+      setSavedQuestions((items) => items.map((item) => item.id === question.id ? { ...item, point } : item));
+      setPointDrafts((items) => { const next = { ...items }; delete next[question.id]; return next; });
+      push({ tone: 'success', title: `Bobot soal ke-${question.number} diperbarui`, description: question.type === 'pg' ? 'Nilai PG tersimpan dihitung ulang.' : 'Nilai essay yang sudah dikoreksi tidak berubah.' });
+    } catch (error) {
+      push({ tone: 'danger', title: 'Bobot gagal diubah', description: error instanceof ApiRequestError ? error.message : undefined });
+    } finally {
+      setSavingPoint(null);
+    }
+  };
+
   const unpublish = async () => {
     if (!session || !testSetId) return;
     const ok = await confirm({
@@ -384,6 +407,12 @@ export const OjtMateriQuestionsPage = () => {
                       />
                     )}
                     {savingKey === question.id && <p role="status" className="mt-2 text-xs text-slate-500">Menyimpan kunci dan menghitung ulang nilai…</p>}
+                    <div className="mt-3 flex flex-wrap items-end gap-2">
+                      <Field id={`saved-point-${question.id}`} label="Bobot soal" hint={question.type === 'pg' ? 'Nilai PG lama dihitung ulang.' : 'Nilai essay lama tetap.'}>
+                        {(field) => <input type="number" min={0} max={1000} step="0.01" value={pointDrafts[question.id] ?? question.point ?? 1} onChange={(event) => setPointDrafts((items) => ({ ...items, [question.id]: event.target.value }))} onBlur={(event) => void changePoint(question, event.target.value)} {...field} className={inputClass()} />}
+                      </Field>
+                      {savingPoint === question.id && <span role="status" className="text-xs text-slate-500">Menyimpan...</span>}
+                    </div>
                     <SavedQuestionImage image={question.image} number={question.number} />
                   </div>
                   <button

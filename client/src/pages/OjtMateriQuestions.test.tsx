@@ -5,7 +5,7 @@ import { describe, expect, it, vi } from 'vitest';
 const { call } = vi.hoisted(() => ({ call: vi.fn() }));
 vi.mock('../api/transport.js', () => ({ call }));
 
-import { updateOjtQuestionAnswerKey } from '../api/ojt.js';
+import { updateOjtQuestionAnswerKey, updateOjtQuestionPoint } from '../api/ojt.js';
 import { SavedAnswerKey } from '../components/SavedAnswerKey.js';
 
 const choices = { A: 'Choice A', B: 'Choice B', C: 'Choice C', D: 'Choice D' } as const;
@@ -18,6 +18,17 @@ describe('updateOjtQuestionAnswerKey', () => {
     const selectedMarkup = selectKey('B', vi.fn());
     expect(selectedMarkup).toContain('checked="" value="B"');
     expect(initiallyRendered).toContain('checked="" value="A"');
+  });
+
+  it('PATCHes the new point for a saved question', async () => {
+    call.mockResolvedValue({ ok: true });
+
+    await updateOjtQuestionPoint('token', 12, 34, 7.5);
+
+    expect(call).toHaveBeenCalledWith(
+      '/api/ojt/admin/test-sets/12/questions/34/point',
+      expect.objectContaining({ method: 'PATCH', body: JSON.stringify({ point: 7.5 }) }),
+    );
   });
 
   it('PATCHes the selected key for the saved PG question', async () => {

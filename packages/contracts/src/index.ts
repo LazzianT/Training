@@ -365,6 +365,7 @@ export type OjtSavedQuestion = {
   image?: string | null;
   options?: Record<'A' | 'B' | 'C' | 'D', string>;
   correct?: 'A' | 'B' | 'C' | 'D';
+  point: number;
 };
 
 export type OjtQuestionInput = {
