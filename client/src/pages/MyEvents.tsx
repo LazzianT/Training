@@ -37,7 +37,7 @@ const TestResults = ({ title, submissions }: { title: string; submissions: Asses
     : 0;
 
   return (
-    <Panel title={title} description={`Rata-rata ${average}%`}>
+    <Panel title={title} description={`Rata-rata ${average}`}>
       {submissions.length === 0 ? (
         <EmptyState title="Belum ada jawaban" description={`Belum ada peserta yang mengirim ${title.toLowerCase()}.`} />
       ) : (
@@ -59,7 +59,7 @@ const TestResults = ({ title, submissions }: { title: string; submissions: Asses
                   </td>
                   <td className="px-3 py-2.5 text-sm text-slate-600">{item.status}</td>
                   <td className="px-3 py-2.5 text-right text-sm font-semibold text-slate-900 tabular-nums">
-                    {item.percentage ?? 0}%
+                    {item.percentage ?? 0}
                   </td>
                 </tr>
               ))}
