@@ -11,11 +11,6 @@ import { EmptyState, inputClass, selectClass } from '../components/ui/index.js';
 import { StatusBadge } from '../components/StatusBadge.js';
 import { dayNumber, monthShort, relativeDay, timeRange } from '../lib/date.js';
 
-const MONTH_NAMES = [
-  'Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni',
-  'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember',
-];
-
 type SortKey = 'tgl' | 'judul' | 'pesertaCount' | 'waktuMulai';
 
 const thClass = 'px-3 py-2.5 text-left text-[11px] font-semibold tracking-[0.1em] text-slate-500 uppercase';
@@ -35,8 +30,6 @@ export const EventList = () => {
   const [events, setEvents] = useState<EventSummary[] | null>(null);
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(true);
-  const today = new Date();
-  const [period, setPeriod] = useState({ year: today.getFullYear(), month: today.getMonth() + 1 });
   const [query, setQuery] = useState('');
   const [status, setStatus] = useState<EventStatus | 'all'>('all');
   const [sort, setSort] = useState<{ key: SortKey; dir: 'asc' | 'desc' }>({ key: 'tgl', dir: 'asc' });
@@ -58,7 +51,7 @@ export const EventList = () => {
 
     setLoading(true);
     setError('');
-    fetchEvents(session.accessToken, period.year, period.month, controller.signal)
+    fetchEvents(session.accessToken, controller.signal)
       .then(setEvents)
       .catch((err: unknown) => {
         if (err instanceof DOMException && err.name === 'AbortError') return;
@@ -72,7 +65,7 @@ export const EventList = () => {
       .finally(() => setLoading(false));
 
     return () => controller.abort();
-  }, [period.month, period.year, session, signOut]);
+  }, [session, signOut]);
 
   const visible = useMemo(() => {
     const needle = query.trim().toLowerCase();
@@ -182,7 +175,6 @@ export const EventList = () => {
     sort.key === key ? (sort.dir === 'asc' ? '↑' : '↓') : null;
 
   const sortButtonClass = 'inline-flex items-center gap-1 outline-none transition duration-150 hover:text-slate-900 focus-visible:ring-2 focus-visible:ring-black focus-visible:ring-offset-2';
-  const periodLabel = `${MONTH_NAMES[period.month - 1]} ${period.year}`;
   const filtered = query.trim().length > 0 || status !== 'all';
 
   return (
@@ -191,45 +183,11 @@ export const EventList = () => {
         <div>
           <h1 className="text-2xl font-semibold tracking-[-0.04em] text-slate-900 sm:text-3xl">Daftar Acara</h1>
           <p className="mt-1.5 text-sm text-slate-500">
-            {events ? `${stats.total} acara pada ${periodLabel}.` : `Seluruh acara training pada ${periodLabel}.`}
+            {events ? `${stats.total} acara sejak 1 November 2026.` : 'Seluruh acara training sejak 1 November 2026.'}
           </p>
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
-          {/* Anchored around the two selects alone, so the tour does not also
-              light up the create button that happens to sit beside them. */}
-          <div data-tour="events.period" className="flex flex-wrap items-center gap-2">
-            <label htmlFor="event-month" className="sr-only">
-              Pilih bulan
-            </label>
-            <select
-              id="event-month"
-              value={period.month}
-              onChange={(change) => setPeriod({ ...period, month: Number(change.target.value) })}
-              className={selectClass()}
-            >
-              {MONTH_NAMES.map((name, index) => (
-                <option key={name} value={index + 1}>
-                  {name}
-                </option>
-              ))}
-            </select>
-            <label htmlFor="event-year" className="sr-only">
-              Pilih tahun
-            </label>
-            <select
-              id="event-year"
-              value={period.year}
-              onChange={(change) => setPeriod({ ...period, year: Number(change.target.value) })}
-              className={selectClass()}
-            >
-              {Array.from({ length: 5 }, (_, index) => today.getFullYear() - 2 + index).map((year) => (
-                <option key={year} value={year}>
-                  {year}
-                </option>
-              ))}
-            </select>
-          </div>
           <Link
             to="/events/new"
             data-tour="events.create"
@@ -259,7 +217,7 @@ export const EventList = () => {
         <div className="mt-6 surface-card">
           <EmptyState
             title="Belum ada acara"
-            description={`Tidak ada acara pada ${periodLabel}. Buat acara pertama untuk memulai.`}
+            description="Tidak ada acara sejak 1 November 2026. Buat acara pertama untuk memulai."
           />
           <div className="border-t border-slate-200 px-6 py-4 text-center">
             <Link
@@ -358,7 +316,7 @@ export const EventList = () => {
             <div data-tour="events.table" className="enter-section mt-4 overflow-x-auto surface-card" style={{ '--enter-delay': '120ms' } as CSSProperties}>
               <table className="w-full min-w-[46rem] border-collapse">
                 <caption className="sr-only">
-                  Daftar acara training pada {periodLabel}, {visible.length} baris.
+                  Daftar acara training sejak 1 November 2026, {visible.length} baris.
                 </caption>
                 <thead className="sticky top-0 z-10 bg-white">
                   <tr className="border-b border-slate-200">

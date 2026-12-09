@@ -1,6 +1,6 @@
-import { useId } from 'react';
+import { useId, type ReactNode } from 'react';
 
-type Choice = { value: string; label: string };
+type Choice = { value: string; label: ReactNode };
 
 type ChoiceGroupProps = {
   legend: string;

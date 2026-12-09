@@ -26,7 +26,8 @@ export const createApp = () => {
   app.disable('x-powered-by');
   app.use(helmet());
   app.use(cors({ origin: allowedOrigins }));
-  app.use(express.json({ limit: '1mb' }));
+  app.use('/api/question-images', express.static(config.UPLOAD_ROOT, { fallthrough: false, index: false, dotfiles: 'deny', immutable: true, maxAge: '1y', setHeaders: (response) => response.setHeader('X-Content-Type-Options', 'nosniff') }));
+  app.use(express.json({ limit: '16mb' }));
   app.use(requestId);
 
   app.get('/health/live', (_request, response) => {

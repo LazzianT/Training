@@ -1,7 +1,7 @@
 import sql from 'mssql';
 import { query, transaction } from '../../db/pool.js';
 
-export const listEvents = async (actor, year, month) => {
+export const listEvents = async (actor) => {
   const { recordset } = await query(`
     SELECT a.id,
            a.judul,
@@ -24,14 +24,13 @@ export const listEvents = async (actor, year, month) => {
        WHERE event_id = a.id
        ORDER BY is_primary DESC, id ASC
      ) t
-      WHERE a.tgl >= DATEFROMPARTS(@year, @month, 1)
-        AND a.tgl < DATEADD(month, 1, DATEFROMPARTS(@year, @month, 1))
+     WHERE a.tgl >= @startDate
         AND (@isAdmin = 1 OR EXISTS (
        SELECT 1 FROM dbo.training_acara_trainer scope_t
        WHERE scope_t.event_id = a.id AND scope_t.trainer_nip = @nip
      ))
      ORDER BY a.tgl DESC, a.id DESC;
-  `, (request) => request.input('isAdmin', sql.Bit, actor.departId === '0300').input('nip', sql.NVarChar(50), actor.nip).input('year', sql.Int, year).input('month', sql.Int, month));
+  `, (request) => request.input('isAdmin', sql.Bit, actor.departId === '0300').input('nip', sql.NVarChar(50), actor.nip).input('startDate', sql.Date, '2026-11-01'));
 
   return recordset.map((row) => ({
     id: row.id,
@@ -147,8 +146,9 @@ export const getMyEvents = async (actor) => {
     FROM dbo.training_acara a
     LEFT JOIN dbo.training_ruang_acara r ON r.id = a.ruang_id
     JOIN dbo.training_acara_trainer t ON t.event_id = a.id AND (@isCoordinator = 1 OR t.trainer_nip = @nip)
+     WHERE a.tgl >= @startDate
     ORDER BY a.tgl DESC, a.id DESC;`,
-     (request) => request.input('nip', sql.NVarChar(50), actor.nip).input('isCoordinator', sql.Bit, actor.isCoordinator === true),
+     (request) => request.input('nip', sql.NVarChar(50), actor.nip).input('isCoordinator', sql.Bit, actor.isCoordinator === true).input('startDate', sql.Date, '2026-11-01'),
   );
   return recordset.map((row) => ({ id: row.id, judul: row.judul, tgl: String(row.tgl), waktuMulai: String(row.waktu_mulai), waktuSelesai: String(row.waktu_selesai), sasaran: row.sasaran, materiPokok: row.materi_pokok, ruangId: row.ruang_id, ruangNama: row.nama_ruangan ?? null, status: row.status, pengisiAcara: row.trainer_name ?? null, pengisiAcaraType: row.trainer_type ?? null, pesertaCount: Number(row.peserta_count), isPrimaryTrainer: Boolean(row.is_primary_trainer) }));
 };

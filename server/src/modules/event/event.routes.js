@@ -26,12 +26,8 @@ eventRouter.get('/rooms', async (_request, response, next) => {
 
 eventRouter.get('/', async (_request, response, next) => {
   if (response.locals.actor.departId !== '0300') return fail(response, 403, 'FORBIDDEN', 'List Event hanya untuk Departid 0300.');
-  const now = new Date();
-  const year = Number(_request.query.year ?? now.getFullYear());
-  const month = Number(_request.query.month ?? now.getMonth() + 1);
-  if (!Number.isInteger(year) || year < 2000 || year > 2100 || !Number.isInteger(month) || month < 1 || month > 12) return fail(response, 400, 'VALIDATION_ERROR', 'Periode event tidak valid.');
   try {
-    response.status(200).json(await listEvents(response.locals.actor, year, month));
+    response.status(200).json(await listEvents(response.locals.actor));
   } catch (error) {
     next(error);
   }

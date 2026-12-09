@@ -3,10 +3,11 @@ import { Link } from 'react-router-dom';
 import type { OjtBatch } from '@training/contracts';
 import { useAuth } from '../auth/AuthContext.js';
 import { ApiRequestError } from '../api/auth.js';
-import { createOjtBatch, fetchOjtBatches } from '../api/ojt.js';
+import { createOjtBatch, fetchOjtBatches, updateOjtBatch } from '../api/ojt.js';
 import { Button, EmptyState, Field, Panel, textareaClass } from '../components/ui/index.js';
 import { useToast } from '../components/Toast.js';
 import { shortDate } from '../lib/date.js';
+import { Modal } from '../components/Modal.js';
 
 const STATUS_LABEL = { draft: 'Draft', published: 'Diterbitkan', closed: 'Ditutup' } as const;
 const STATUS_TONE = {
@@ -47,6 +48,11 @@ export const OjtList = () => {
   const [saving, setSaving] = useState(false);
   const [formError, setFormError] = useState('');
   const [errors, setErrors] = useState<Errors>({});
+  const [editing, setEditing] = useState<OjtBatch | null>(null);
+  const [editForm, setEditForm] = useState({ judul: '', lokasi: '', tanggalMulai: '', tanggalSelesai: '' });
+  const [editError, setEditError] = useState('');
+  const [editErrors, setEditErrors] = useState<Errors>({});
+  const [editSaving, setEditSaving] = useState(false);
 
   const [form, setForm] = useState({
     kode: `OJT-${today.getFullYear()}-01`,
@@ -75,6 +81,42 @@ export const OjtList = () => {
   const set = (key: keyof typeof form, value: string) => {
     setForm((previous) => ({ ...previous, [key]: value }));
     setErrors((previous) => ({ ...previous, [key]: undefined }));
+  };
+
+  const openEdit = (batch: OjtBatch) => {
+    setEditing(batch);
+    setEditForm({ judul: batch.judul, lokasi: batch.lokasi ?? '', tanggalMulai: batch.tanggalMulai, tanggalSelesai: batch.tanggalSelesai });
+    setEditError('');
+    setEditErrors({});
+  };
+
+  const submitEdit = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    if (!session || !editing) return;
+    setEditSaving(true);
+    setEditError('');
+    setEditErrors({});
+    try {
+      const updated = await updateOjtBatch(session.accessToken, editing.id, {
+        ...editForm,
+        lokasi: editForm.lokasi.trim() || null,
+      });
+      setBatches((current) => current?.map((item) => item.id === updated.id ? updated : item) ?? []);
+      setEditing(null);
+      push({ tone: 'success', title: 'Batch OJT diperbarui' });
+    } catch (reason) {
+      if (reason instanceof ApiRequestError && reason.status === 401) return signOut();
+      const details = reason instanceof ApiRequestError ? reason.details : undefined;
+      const flat: Errors = {};
+      for (const [field, messages] of Object.entries(details ?? {})) {
+        const first = Array.isArray(messages) ? messages[0] : undefined;
+        if (first) flat[field] = first;
+      }
+      setEditErrors(flat);
+      setEditError(Object.keys(flat).length === 0 ? (reason instanceof Error ? reason.message : 'Batch gagal disimpan.') : '');
+    } finally {
+      setEditSaving(false);
+    }
   };
 
   const submit = async (event: FormEvent<HTMLFormElement>) => {
@@ -229,6 +271,37 @@ export const OjtList = () => {
         </div>
       )}
 
+      <Modal
+        open={editing !== null}
+        onClose={() => !editSaving && setEditing(null)}
+        title="Edit batch OJT"
+        description={editing ? `${editing.kode} · ${STATUS_LABEL[editing.status]}` : undefined}
+        footer={(
+          <>
+            <Button type="submit" form="ojt-edit-form" disabled={editSaving}>{editSaving ? 'Menyimpan...' : 'Simpan perubahan'}</Button>
+            <Button type="button" variant="secondary" disabled={editSaving} onClick={() => setEditing(null)}>Batal</Button>
+          </>
+        )}
+      >
+        <form id="ojt-edit-form" onSubmit={submitEdit} className="grid gap-5 p-5" noValidate>
+          {editError && <div role="alert" className="border border-red-500 bg-red-50 px-3 py-2.5 text-sm text-red-700">{editError}</div>}
+          <Field id="ojt-edit-judul" label="Nama batch" error={editErrors.judul}>
+            {(field) => <input {...field} value={editForm.judul} onChange={(event) => setEditForm((form) => ({ ...form, judul: event.target.value }))} />}
+          </Field>
+          <Field id="ojt-edit-lokasi" label="Ruangan / lokasi" optional error={editErrors.lokasi}>
+            {(field) => <input {...field} value={editForm.lokasi} onChange={(event) => setEditForm((form) => ({ ...form, lokasi: event.target.value }))} />}
+          </Field>
+          <div className="grid gap-5 sm:grid-cols-2">
+            <Field id="ojt-edit-mulai" label="Tanggal mulai" error={editErrors.tanggalMulai}>
+              {(field) => <input {...field} type="date" value={editForm.tanggalMulai} onChange={(event) => setEditForm((form) => ({ ...form, tanggalMulai: event.target.value }))} />}
+            </Field>
+            <Field id="ojt-edit-selesai" label="Tanggal selesai" error={editErrors.tanggalSelesai}>
+              {(field) => <input {...field} type="date" min={editForm.tanggalMulai} value={editForm.tanggalSelesai} onChange={(event) => setEditForm((form) => ({ ...form, tanggalSelesai: event.target.value }))} />}
+            </Field>
+          </div>
+        </form>
+      </Modal>
+
       {batches === null ? (
         <div className="mt-6 grid gap-4">
           {Array.from({ length: 3 }, (_, index) => (
@@ -248,14 +321,14 @@ export const OjtList = () => {
       ) : (
         <div data-tour="ojt.list" className="mt-6 grid gap-4">
           {batches.map((batch, index) => (
-            <Link
+            <article
               key={batch.id}
-              to={`/ojt/${batch.id}`}
-              className="enter-section block surface-card p-5 outline-none transition duration-150 hover:border-slate-400 focus-visible:ring-2 focus-visible:ring-black focus-visible:ring-offset-2"
+              className="enter-section surface-card p-5 transition duration-150 hover:border-slate-400"
               style={{ '--enter-delay': `${Math.min(index, 6) * 40}ms` } as CSSProperties}
             >
               <div className="flex flex-wrap items-start justify-between gap-3">
                 <div className="min-w-0">
+                  <Link to={`/ojt/${batch.id}`} className="inline-block rounded-sm outline-none focus-visible:ring-2 focus-visible:ring-black focus-visible:ring-offset-2">
                   <div className="flex flex-wrap items-center gap-2">
                     <OjtStatusBadge status={batch.status} />
                     <span className="text-xs text-slate-500 tabular-nums">{batch.kode}</span>
@@ -265,13 +338,17 @@ export const OjtList = () => {
                     {shortDate(batch.tanggalMulai)} – {shortDate(batch.tanggalSelesai)}
                     {batch.lokasi ? ` · ${batch.lokasi}` : ''}
                   </p>
+                  </Link>
                 </div>
                 <span className="shrink-0 text-right text-xs text-slate-500">
                   <span className="block text-lg font-semibold text-slate-900 tabular-nums">{batch.pesertaCount}</span>
                   peserta
                 </span>
+                <Button type="button" variant="secondary" onClick={() => openEdit(batch)}>
+                  Edit
+                </Button>
               </div>
-            </Link>
+            </article>
           ))}
         </div>
       )}

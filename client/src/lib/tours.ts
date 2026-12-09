@@ -137,12 +137,6 @@ export const TOURS: TourDefinition[] = [
     label: 'Daftar Acara',
     steps: [
       {
-        target: 'events.period',
-        title: 'Pilih periode',
-        body: 'Ganti bulan atau tahun untuk melihat acara pada periode lain.',
-        placement: 'bottom',
-      },
-      {
         target: 'events.create',
         title: 'Buat acara',
         body: 'Mulai dari sini untuk menjadwalkan training baru.',

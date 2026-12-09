@@ -10,6 +10,7 @@ import {
   fetchOjtBatch,
   fetchOjtResults,
   removeOjtPeserta,
+  updateOjtPeserta,
   setOjtBatchStatus,
   updateOjtJadwal,
 } from '../api/ojt.js';
@@ -22,6 +23,7 @@ import { Modal } from '../components/Modal.js';
 import { useAuth } from '../auth/AuthContext.js';
 import type { OjtResults } from '@training/contracts';
 import { shortDate, timeRange } from '../lib/date.js';
+import { selectActiveMateri } from '../lib/ojt-results.js';
 
 const WEEKDAYS = ['Minggu', 'Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu'];
 
@@ -82,6 +84,7 @@ export const OjtBatchPage = () => {
 
   const [batch, setBatch] = useState<OjtBatchDetail | null>(null);
   const [results, setResults] = useState<OjtResults | null>(null);
+  const [selectedResultMateriId, setSelectedResultMateriId] = useState<number | null>(null);
   const [assessment, setAssessment] = useState<OjtAssessmentSummary[]>([]);
   const [openMateri, setOpenMateri] = useState<number | null>(null);
   const [openAttendance, setOpenAttendance] = useState<number | null>(null);
@@ -89,6 +92,8 @@ export const OjtBatchPage = () => {
   const [saving, setSaving] = useState(false);
   const [addingPeserta, setAddingPeserta] = useState(false);
   const [pesertaDraft, setPesertaDraft] = useState({ namaLengkap: '' });
+  const [editingPeserta, setEditingPeserta] = useState<OjtPesertaDetail | null>(null);
+  const [editingNama, setEditingNama] = useState('');
 
   useEffect(() => {
     if (!session || !Number.isInteger(id)) return;
@@ -149,6 +154,8 @@ export const OjtBatchPage = () => {
     );
   }, [batch]);
 
+  const activeResultMateri = selectActiveMateri(results?.byMateri ?? [], selectedResultMateriId);
+
   const stats = useMemo(() => {
     if (!batch) return { peserta: 0, materiRate: 0, hadirRate: 0, postScore: null as number | null };
     const total = batch.peserta.length;
@@ -202,6 +209,49 @@ const submitPeserta = async () => {
       push({
         tone: 'danger',
         title: 'Peserta gagal disimpan',
+        description: reason instanceof ApiRequestError ? reason.message : undefined,
+      });
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const submitEditPeserta = async () => {
+    if (!session || !editingPeserta || !editingNama.trim()) return;
+    setSaving(true);
+    try {
+      const updated = await updateOjtPeserta(session.accessToken, editingPeserta.id, {
+        namaLengkap: editingNama.trim(),
+      });
+      setBatch((current) => current ? {
+        ...current,
+        peserta: current.peserta.map((item) => item.id === updated.id ? { ...item, namaLengkap: updated.namaLengkap } : item),
+      } : current);
+      setResults((current) => current ? {
+        ...current,
+        byMateri: current.byMateri.map((materi) => ({
+          ...materi,
+          peserta: materi.peserta.map((person) => person.kodePeserta === editingPeserta.kodePeserta
+            ? { ...person, namaLengkap: updated.namaLengkap }
+            : person),
+        })),
+        attendance: current.attendance.map((person) => person.kodePeserta === editingPeserta.kodePeserta
+          ? { ...person, name: updated.namaLengkap }
+          : person),
+        attendanceByMateri: current.attendanceByMateri.map((materi) => ({
+          ...materi,
+          peserta: materi.peserta.map((person) => person.kodePeserta === editingPeserta.kodePeserta
+            ? { ...person, namaLengkap: updated.namaLengkap }
+            : person),
+        })),
+      } : current);
+      setEditingPeserta(null);
+      setEditingNama('');
+      push({ tone: 'success', title: 'Nama peserta diperbarui' });
+    } catch (reason) {
+      push({
+        tone: 'danger',
+        title: 'Nama peserta gagal diperbarui',
         description: reason instanceof ApiRequestError ? reason.message : undefined,
       });
     } finally {
@@ -421,6 +471,13 @@ const submitPeserta = async () => {
                   </span>
                   <button
                     type="button"
+                    onClick={() => { setEditingPeserta(item); setEditingNama(item.namaLengkap); }}
+                    className="font-semibold text-slate-900 underline underline-offset-4 outline-none transition duration-150 hover:text-slate-600 focus-visible:ring-2 focus-visible:ring-black focus-visible:ring-offset-2"
+                  >
+                    Edit
+                  </button>
+                  <button
+                    type="button"
                     onClick={() => removePeserta(item)}
                     className="font-semibold text-slate-900 underline underline-offset-4 outline-none transition duration-150 hover:text-red-600 focus-visible:ring-2 focus-visible:ring-black focus-visible:ring-offset-2"
                   >
@@ -466,6 +523,38 @@ const submitPeserta = async () => {
         </div>
 </Modal>
 
+      <Modal
+        open={editingPeserta !== null}
+        onClose={() => { if (!saving) { setEditingPeserta(null); setEditingNama(''); } }}
+        title="Edit nama peserta"
+        description={editingPeserta ? `Kode peserta ${editingPeserta.kodePeserta} tetap.` : undefined}
+        size="md"
+        footer={
+          <>
+            <Button type="button" variant="secondary" disabled={saving} onClick={() => { setEditingPeserta(null); setEditingNama(''); }}>
+              Batal
+            </Button>
+            <Button type="button" disabled={saving || !editingNama.trim() || editingNama.trim() === editingPeserta?.namaLengkap} onClick={submitEditPeserta}>
+              {saving ? 'Menyimpan...' : 'Simpan'}
+            </Button>
+          </>
+        }
+      >
+        <div className="p-5">
+          <Field id="ojt-edit-nama" label="Nama lengkap">
+            {(field) => (
+              <input
+                value={editingNama}
+                onChange={(change) => setEditingNama(change.target.value)}
+                maxLength={200}
+                autoComplete="off"
+                {...field}
+                className={field.className}
+              />
+            )}
+          </Field>
+        </div>
+      </Modal>
 
       <OjtJadwalCalendar
         token={session.accessToken}
@@ -631,60 +720,82 @@ const submitPeserta = async () => {
           description="Semua peserta batch ini, termasuk yang belum mengerjakan."
           className="enter-section mt-8"
         >
-          <div className="divide-y divide-slate-100">
-            {results.byMateri.map((materi) => (
-              <section key={materi.materiId} className="px-4 py-4 sm:px-5">
-                <header className="flex flex-wrap items-baseline justify-between gap-2">
-                  <h3 className="text-sm font-semibold text-slate-900">{materi.materiNama}</h3>
-                  <span className="text-xs text-slate-500">
-                    {shortDate(materi.tanggal)} · {materi.materiKode}
-                  </span>
-                </header>
-
-                {materi.peserta.length === 0 ? (
-                  <p className="mt-2 text-xs text-slate-500">Belum ada peserta di batch ini.</p>
-                ) : (
-                  <div className="mt-3 overflow-x-auto">
-                    <table className="w-full min-w-[28rem]">
-                      <thead>
-                        <tr className="border-b border-slate-200">
-                          <th scope="col" className="py-2 pr-3 text-left text-[11px] font-semibold tracking-[0.1em] text-slate-500 uppercase">
-                            Peserta
-                          </th>
-                          <th scope="col" className="px-3 py-2 text-right text-[11px] font-semibold tracking-[0.1em] text-slate-500 uppercase">
-                            Pre-test
-                          </th>
-                          <th scope="col" className="py-2 pl-3 text-right text-[11px] font-semibold tracking-[0.1em] text-slate-500 uppercase">
-                            Post-test
-                          </th>
-                        </tr>
-                      </thead>
-                      <tbody>
-                        {materi.peserta.map((person) => (
-                          <tr key={person.kodePeserta} className="border-b border-slate-100 last:border-b-0">
-                            <th scope="row" className="py-2.5 pr-3 text-left">
-                              <span className="block truncate text-sm font-medium text-slate-900">
-                                {person.namaLengkap}
-                              </span>
-                              <span className="block text-xs text-slate-500 tabular-nums">
-                                {person.kodePeserta}
-                              </span>
-                            </th>
-                            <td className="px-3 py-2.5 text-right align-middle">
-                              <ScoreCell cell={person.pre} />
-                            </td>
-                            <td className="py-2.5 pl-3 text-right align-middle">
-                              <ScoreCell cell={person.post} />
-                            </td>
-                          </tr>
-                        ))}
-                      </tbody>
-                    </table>
-                  </div>
-                )}
-              </section>
-            ))}
+          <div
+            role="tablist"
+            aria-label="Pilih materi untuk melihat nilai"
+            className="flex gap-2 overflow-x-auto border-b border-slate-200 px-4 sm:px-5"
+          >
+            {results.byMateri.map((materi, index) => {
+              const selected = activeResultMateri?.materiId === materi.materiId;
+              return (
+                <button
+                  key={materi.materiId}
+                  id={`ojt-result-tab-${materi.materiId}`}
+                  type="button"
+                  role="tab"
+                  aria-selected={selected}
+                  aria-controls={`ojt-result-panel-${materi.materiId}`}
+                  tabIndex={selected ? 0 : -1}
+                  onClick={() => setSelectedResultMateriId(materi.materiId)}
+                  onKeyDown={(event) => {
+                    if (event.key !== 'ArrowRight' && event.key !== 'ArrowLeft') return;
+                    event.preventDefault();
+                    const direction = event.key === 'ArrowRight' ? 1 : -1;
+                    const next = (index + direction + results.byMateri.length) % results.byMateri.length;
+                    const nextMateri = results.byMateri[next];
+                    setSelectedResultMateriId(nextMateri.materiId);
+                    document.getElementById(`ojt-result-tab-${nextMateri.materiId}`)?.focus();
+                  }}
+                  className={`shrink-0 border-b-2 px-3 py-3 text-sm font-medium outline-none transition focus-visible:ring-2 focus-visible:ring-navy-700 ${selected ? 'border-navy-900 text-navy-900' : 'border-transparent text-slate-500 hover:text-slate-900'}`}
+                >
+                  {materi.materiNama}
+                </button>
+              );
+            })}
           </div>
+          {activeResultMateri && (
+            <section
+              id={`ojt-result-panel-${activeResultMateri.materiId}`}
+              role="tabpanel"
+              aria-labelledby={`ojt-result-tab-${activeResultMateri.materiId}`}
+              tabIndex={0}
+              className="px-4 py-4 outline-none focus-visible:ring-2 focus-visible:ring-navy-700 sm:px-5"
+            >
+              <header className="flex flex-wrap items-baseline justify-between gap-2">
+                <h3 className="text-sm font-semibold text-slate-900">{activeResultMateri.materiNama}</h3>
+                <span className="text-xs text-slate-500">
+                  {shortDate(activeResultMateri.tanggal)} · {activeResultMateri.materiKode}
+                </span>
+              </header>
+              {activeResultMateri.peserta.length === 0 ? (
+                <p className="mt-2 text-xs text-slate-500">Belum ada peserta di batch ini.</p>
+              ) : (
+                <div className="mt-3 overflow-x-auto">
+                  <table className="w-full min-w-[28rem]">
+                    <thead>
+                      <tr className="border-b border-slate-200">
+                        <th scope="col" className="py-2 pr-3 text-left text-[11px] font-semibold tracking-[0.1em] text-slate-500 uppercase">Peserta</th>
+                        <th scope="col" className="px-3 py-2 text-right text-[11px] font-semibold tracking-[0.1em] text-slate-500 uppercase">Pre-test</th>
+                        <th scope="col" className="py-2 pl-3 text-right text-[11px] font-semibold tracking-[0.1em] text-slate-500 uppercase">Post-test</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {activeResultMateri.peserta.map((person) => (
+                        <tr key={person.kodePeserta} className="border-b border-slate-100 last:border-b-0">
+                          <th scope="row" className="py-2.5 pr-3 text-left">
+                            <span className="block truncate text-sm font-medium text-slate-900">{person.namaLengkap}</span>
+                            <span className="block text-xs text-slate-500 tabular-nums">{person.kodePeserta}</span>
+                          </th>
+                          <td className="px-3 py-2.5 text-right align-middle"><ScoreCell cell={person.pre} /></td>
+                          <td className="py-2.5 pl-3 text-right align-middle"><ScoreCell cell={person.post} /></td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              )}
+            </section>
+          )}
         </Panel>
       )}
 

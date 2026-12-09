@@ -1,7 +1,8 @@
 import { Router } from 'express';
 import { z } from 'zod';
 import { authenticate } from '../../middleware/authenticate.js';
-import { publicAppUrl } from '../../config.js';
+import { config, publicAppUrl } from '../../config.js';
+import { storeQuestionImage } from '../assessment/question-image-storage.js';
 import {
   addPeserta,
   createBatch,
@@ -19,8 +20,10 @@ import {
   setBatchStatus,
   setMateriAktif,
   toggleMateri,
+  updateBatch,
   updateJadwal,
   updateMateri,
+  updatePeserta,
 } from './ojt.repository.js';
 import {
   addQuestion,
@@ -28,6 +31,7 @@ import {
   createQr,
   deleteQuestion,
   ensureTestSet,
+  ensureOjtQuestionImageSchema,
   findPeserta,
   findPublishedTestSet,
   findTestSet,
@@ -45,6 +49,8 @@ import {
   submitAnswers,
   submitFeedback,
   unpublishTestSet,
+  updateQuestionAnswerKey,
+  updateOjtQuestionPoint,
 } from './ojt.assessment.repository.js';
 import {
   addPesertaBody,
@@ -56,8 +62,10 @@ import {
   materiMoveBody,
   setAbsensiBody,
   toggleMateriBody,
+  updateBatchBody,
   updateJadwalBody,
   updateMateriBody,
+  updatePesertaBody,
 } from './ojt.schema.js';
 import {
   getOjtAttendanceSheet,
@@ -221,6 +229,30 @@ ojtRouter.post('/batches', async (request, response, next) => {
   }
 });
 
+ojtRouter.patch('/batches/:id', async (request, response, next) => {
+  if (!requireHumanCapital(response, response.locals.actor)) return;
+  const parsedId = idParam.safeParse(request.params.id);
+  const parsed = updateBatchBody.safeParse(request.body);
+  if (!parsedId.success || !parsed.success) {
+    fail(response, 400, 'VALIDATION_ERROR', 'Periksa kembali isian yang ditandai.', parsed.success ? undefined : fieldErrors(parsed.error));
+    return;
+  }
+  try {
+    const batch = await updateBatch(parsedId.data, parsed.data);
+    if (!batch) {
+      fail(response, 404, 'BATCH_NOT_FOUND', 'Batch OJT tidak ditemukan.');
+      return;
+    }
+    response.status(200).json(batch);
+  } catch (error) {
+    if (error?.code === 'TANGGAL_BATCH_BERTENTANGAN') {
+      fail(response, 409, error.code, 'Rentang tanggal tidak dapat dipersempit karena ada jadwal materi atau absensi di luar rentang tersebut.');
+      return;
+    }
+    next(error);
+  }
+});
+
 ojtRouter.get('/batches/:id', async (request, response, next) => {
   if (!requireHumanCapital(response, response.locals.actor)) return;
   const parsedId = idParam.safeParse(request.params.id);
@@ -279,6 +311,26 @@ ojtRouter.post('/batches/:id/peserta', async (request, response, next) => {
       fail(response, 409, 'DUPLIKAT', 'Kode peserta sudah dipakai pada batch ini.');
       return;
     }
+    next(error);
+  }
+});
+
+ojtRouter.patch('/peserta/:pesertaId', async (request, response, next) => {
+  if (!requireHumanCapital(response, response.locals.actor)) return;
+  const parsedId = idParam.safeParse(request.params.pesertaId);
+  const parsed = updatePesertaBody.safeParse(request.body);
+  if (!parsedId.success || !parsed.success) {
+    fail(response, 400, 'VALIDATION_ERROR', 'Periksa kembali isian yang ditandai.', parsed.success ? undefined : fieldErrors(parsed.error));
+    return;
+  }
+  try {
+    const updated = await updatePeserta(parsedId.data, parsed.data.namaLengkap);
+    if (!updated) {
+      fail(response, 404, 'PESERTA_NOT_FOUND', 'Peserta OJT tidak ditemukan.');
+      return;
+    }
+    response.status(200).json({ id: parsedId.data, namaLengkap: parsed.data.namaLengkap });
+  } catch (error) {
     next(error);
   }
 });
@@ -523,7 +575,8 @@ const questionBody = z.object({
   correct: z.enum(['A', 'B', 'C', 'D']).optional(),
   instructions: z.string().trim().max(20_000).optional(),
   answerGuide: z.string().trim().max(20_000).optional(),
-  imageData: z.string().max(2_000_000).optional(),
+  imageData: z.string().max(4_000_000).optional(),
+  optionImages: z.object({ A: z.string().max(4_000_000).optional(), B: z.string().max(4_000_000).optional(), C: z.string().max(4_000_000).optional(), D: z.string().max(4_000_000).optional() }).optional(),
   point: z.coerce.number().min(0).max(1000).optional(),
 });
 
@@ -538,6 +591,22 @@ ojtRouter.get('/test-sets/:testSetId/questions', async (request, response, next)
     response.status(200).json(await listQuestions(parsedId.data));
   } catch (error) {
     next(error);
+  }
+});
+
+ojtRouter.post('/question-images', async (request, response) => {
+  if (!requireHumanCapital(response, response.locals.actor)) return;
+  const body = z.object({ testSetId: idParam, imageData: z.string().max(4_000_000) }).safeParse(request.body ?? {});
+  if (!body.success) return fail(response, 400, 'VALIDATION_ERROR', 'Gambar tidak valid.');
+  let saved;
+  try {
+    const testSet = await findTestSet(body.data.testSetId);
+    if (!testSet || testSet.status !== 'draft') return fail(response, 409, 'QUESTION_LOCKED', 'Bank soal sudah terbit atau tidak ditemukan.');
+    saved = await storeQuestionImage(body.data.imageData, config.UPLOAD_ROOT);
+    response.status(201).json({ url: saved.url });
+  } catch (error) {
+    if (saved) await saved.remove().catch(() => {});
+    response.status(400).json({ error: { code: 'INVALID_IMAGE', message: error.message } });
   }
 });
 
@@ -557,8 +626,45 @@ ojtRouter.post('/test-sets/:testSetId/questions', async (request, response, next
     }
   }
   try {
+    await ensureOjtQuestionImageSchema();
     await addQuestion(parsedId.data, parsed.data);
     response.status(201).json({ ok: true });
+  } catch (error) {
+    next(error);
+  }
+});
+
+ojtRouter.patch('/test-sets/:testSetId/questions/:questionId/answer-key', async (request, response, next) => {
+  if (!requireHumanCapital(response, response.locals.actor)) return;
+  const testSetId = idParam.safeParse(request.params.testSetId);
+  const questionId = idParam.safeParse(request.params.questionId);
+  const body = z.object({ correct: z.enum(['A', 'B', 'C', 'D']) }).safeParse(request.body ?? {});
+  if (!testSetId.success || !questionId.success || !body.success) {
+    return fail(response, 400, 'VALIDATION_ERROR', 'Id soal atau kunci jawaban tidak valid.');
+  }
+  try {
+    if (!await updateQuestionAnswerKey(testSetId.data, questionId.data, body.data.correct)) {
+      return fail(response, 404, 'QUESTION_NOT_FOUND', 'Soal pilihan ganda tidak ditemukan.');
+    }
+    response.status(200).json({ ok: true });
+  } catch (error) {
+    next(error);
+  }
+});
+
+ojtRouter.patch('/test-sets/:testSetId/questions/:questionId/point', async (request, response, next) => {
+  if (!requireHumanCapital(response, response.locals.actor)) return;
+  const testSetId = idParam.safeParse(request.params.testSetId);
+  const questionId = idParam.safeParse(request.params.questionId);
+  const body = z.object({ point: z.coerce.number().finite().min(0).max(1000) }).safeParse(request.body ?? {});
+  if (!testSetId.success || !questionId.success || !body.success) {
+    return fail(response, 400, 'VALIDATION_ERROR', 'Id soal atau bobot tidak valid.');
+  }
+  try {
+    if (!await updateOjtQuestionPoint(testSetId.data, questionId.data, body.data.point)) {
+      return fail(response, 404, 'QUESTION_NOT_FOUND', 'Soal tidak ditemukan.');
+    }
+    response.status(200).json({ ok: true });
   } catch (error) {
     next(error);
   }

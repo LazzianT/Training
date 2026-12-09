@@ -5,7 +5,9 @@ import { createApp } from '../src/app.js';
 import { signAccessToken } from '../src/modules/auth/token.service.js';
 import {
   addPesertaBody,
+  updatePesertaBody,
   createBatchBody,
+  updateBatchBody,
   createJadwalBody,
   setAbsensiBody,
   updateJadwalBody,
@@ -67,7 +69,55 @@ describe('OJT authorisation', () => {
   });
 });
 
+describe('OJT saved answer-key route', () => {
+  it('does not expose saved questions to unauthenticated callers', async () => {
+    const response = await fetch(`${baseUrl}/api/ojt/admin/test-sets/1/questions`);
+    expect(response.status).toBe(401);
+    await expect(response.json()).resolves.toMatchObject({ error: { code: 'UNAUTHENTICATED' } });
+  });
+
+  it('requires Human Capital authorization before processing key changes', async () => {
+    const response = await fetch(`${baseUrl}/api/ojt/admin/test-sets/1/questions/1/answer-key`, {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${tokenFor({ departId: '0040' })}` },
+      body: JSON.stringify({ correct: 'A' }),
+    });
+    expect(response.status).toBe(403);
+    await expect(response.json()).resolves.toMatchObject({ error: { code: 'FORBIDDEN' } });
+  });
+
+  it('rejects invalid answer keys before database access', async () => {
+    const response = await fetch(`${baseUrl}/api/ojt/admin/test-sets/1/questions/1/answer-key`, {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${tokenFor()}` },
+      body: JSON.stringify({ correct: 'E' }),
+    });
+    expect(response.status).toBe(400);
+    await expect(response.json()).resolves.toMatchObject({ error: { code: 'VALIDATION_ERROR' } });
+  });
+});
+
 describe('OJT request validation', () => {
+  it('rejects invalid batch edits before touching the database', async () => {
+    const response = await fetch(`${baseUrl}/api/ojt/admin/batches/1`, {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${tokenFor()}` },
+      body: JSON.stringify({ judul: '', lokasi: null, tanggalMulai: '2026-01-09', tanggalSelesai: '2026-01-05' }),
+    });
+    expect(response.status).toBe(400);
+    await expect(response.json()).resolves.toMatchObject({ error: { code: 'VALIDATION_ERROR' } });
+  });
+
+  it('rejects an invalid participant name before touching the database', async () => {
+    const response = await fetch(`${baseUrl}/api/ojt/admin/peserta/1`, {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${tokenFor()}` },
+      body: JSON.stringify({ namaLengkap: '   ' }),
+    });
+    expect(response.status).toBe(400);
+    await expect(response.json()).resolves.toMatchObject({ error: { code: 'VALIDATION_ERROR' } });
+  });
+
   it('rejects a malformed batch before touching the database', async () => {
     const response = await fetch(`${baseUrl}/api/ojt/admin/batches`, {
       method: 'POST',
@@ -115,6 +165,26 @@ describe('OJT participant access', () => {
 });
 
 describe('ojt schema', () => {
+  it('validates editable batch details without allowing code or status changes', () => {
+    const parsed = updateBatchBody.safeParse({
+      judul: '  Batch baru  ',
+      lokasi: ' Ruang A ',
+      tanggalMulai: '2026-01-05',
+      tanggalSelesai: '2026-01-09',
+      status: 'closed',
+      kode: 'OTHER',
+    });
+    expect(parsed.success).toBe(true);
+    expect(parsed.data).toEqual({ judul: 'Batch baru', lokasi: 'Ruang A', tanggalMulai: '2026-01-05', tanggalSelesai: '2026-01-09' });
+    expect(updateBatchBody.safeParse({ judul: '', lokasi: null, tanggalMulai: '2026-01-09', tanggalSelesai: '2026-01-05' }).success).toBe(false);
+  });
+
+  it('validates and trims edited participant names', () => {
+    expect(updatePesertaBody.parse({ namaLengkap: '  Nama Baru  ' }).namaLengkap).toBe('Nama Baru');
+    expect(updatePesertaBody.safeParse({ namaLengkap: '   ' }).success).toBe(false);
+    expect(updatePesertaBody.safeParse({ namaLengkap: 'a'.repeat(201) }).success).toBe(false);
+  });
+
   it('uppercases the batch code so it compares consistently', () => {
     const batch = createBatchBody.safeParse(validBatch);
     expect(batch.success).toBe(true);

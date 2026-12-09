@@ -263,7 +263,17 @@ export const OjtAccessPage = () => {
                           <ChoiceGroup
                             name={`ojt-question-${question.id}`}
                             legend={`Soal ${question.number}`}
-                            choices={Object.entries(question.options).map(([value, label]) => ({ value, label }))}
+                            choices={(Object.entries(question.options) as [keyof NonNullable<typeof question.optionImages>, string][]).map(([value, label]) => ({
+                              value,
+                              label: (
+                                <span className="flex items-center gap-2">
+                                  {question.optionImages?.[value] && (
+                                    <img src={question.optionImages[value] ?? undefined} alt="" className="max-h-16 max-w-24 object-contain" />
+                                  )}
+                                  {label}
+                                </span>
+                              ),
+                            }))}
                             value={answers[question.id]}
                             onChange={(value) => setAnswers((current) => ({ ...current, [question.id]: value }))}
                           />

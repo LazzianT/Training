@@ -20,6 +20,18 @@ const optionalText = (max) =>
     .nullable()
     .optional();
 
+export const updateBatchBody = z
+  .object({
+    judul: z.string().trim().min(1, 'Judul wajib diisi').max(200, 'Judul maksimal 200 karakter'),
+    tanggalMulai: isoDate,
+    tanggalSelesai: isoDate,
+    lokasi: optionalText(200),
+  })
+  .refine((value) => value.tanggalSelesai >= value.tanggalMulai, {
+    message: 'Tanggal selesai harus sama atau setelah tanggal mulai',
+    path: ['tanggalSelesai'],
+  });
+
 export const createBatchBody = z
   .object({
     kode: z
@@ -48,6 +60,8 @@ export const createBatchBody = z
 export const addPesertaBody = z.object({
   namaLengkap: z.string().trim().min(1, 'Nama lengkap wajib diisi').max(200, 'Nama maksimal 200 karakter'),
 });
+
+export const updatePesertaBody = addPesertaBody;
 
 export const setAbsensiBody = z.object({
   entries: z

@@ -24,7 +24,7 @@ type Access = {
    */
   peserta: { nip: string; name: string }[];
 };
-type Assessment = Access & { questions: { id: number; number: number; text: string; options: Record<string, string> }[] };
+type Assessment = Access & { questions: { id: number; number: number; text: string; image?: string | null; options: Record<string, string>; optionImages?: Record<string, string | null> }[] };
 
 const labels: Record<Purpose, string> = {
   pre_test: 'Pre-test',
@@ -300,11 +300,22 @@ const submit = async () => {
                           <span className="mr-1.5 text-slate-400 tabular-nums">{question.number}.</span>
                           {question.text}
                         </p>
+                        {question.image && <img src={question.image} alt="" className="mt-3 max-h-56 border border-slate-200" />}
                         <div className="mt-3">
                           <ChoiceGroup
                             name={`question-${question.id}`}
                             legend={`Soal ${question.number}: ${question.text}`}
-                            choices={Object.entries(question.options).map(([value, label]) => ({ value, label }))}
+                            choices={Object.entries(question.options).map(([value, label]) => ({
+                              value,
+                              label: (
+                                <span className="flex items-center gap-2">
+                                  {question.optionImages?.[value] && (
+                                    <img src={question.optionImages[value] ?? undefined} alt="" className="max-h-16 max-w-24 object-contain" />
+                                  )}
+                                  {label}
+                                </span>
+                              ),
+                            }))}
                             value={answers[question.id]}
                             onChange={(value) => setAnswers((current) => ({ ...current, [question.id]: value }))}
                           />

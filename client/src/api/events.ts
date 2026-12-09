@@ -37,8 +37,8 @@ const authHeaders = (token: string) => ({ Authorization: `Bearer ${token}` });
 export const fetchRooms = (token: string, signal?: AbortSignal) =>
   call<Room[]>('/api/events/rooms', { headers: authHeaders(token), signal });
 
-export const fetchEvents = (token: string, year: number, month: number, signal?: AbortSignal) =>
-  call<EventSummary[]>(`/api/events?year=${year}&month=${month}`, { headers: authHeaders(token), signal });
+export const fetchEvents = (token: string, signal?: AbortSignal) =>
+  call<EventSummary[]>('/api/events', { headers: authHeaders(token), signal });
 
 export const fetchMyEvents = (token: string, signal?: AbortSignal) =>
   call<EventSummary[]>('/api/events/my', { headers: authHeaders(token), signal });
@@ -103,7 +103,7 @@ export const createTestSet = (token: string, eventId: number, type: TestSet['typ
 export const fetchTestSets = (token: string, eventId: number) =>
   call<TestSet[]>(`/api/assessment/events/${eventId}/tests`, { headers: authHeaders(token) });
 
-export const addTestQuestion = (token: string, testSetId: number, body: { type: 'pg' | 'essay'; text: string; a?: string; b?: string; c?: string; d?: string; correct?: string; instructions?: string; answerGuide?: string; imageData?: string; point: number }) =>
+export const addTestQuestion = (token: string, testSetId: number, body: { type: 'pg' | 'essay'; text: string; a?: string; b?: string; c?: string; d?: string; correct?: string; instructions?: string; answerGuide?: string; imageData?: string; optionImages?: Record<'A' | 'B' | 'C' | 'D', string>; point: number }) =>
   call<{ id: number }>(`/api/assessment/tests/${testSetId}/questions`, {
     method: 'POST', headers: { ...authHeaders(token), 'Content-Type': 'application/json' }, body: JSON.stringify(body),
   });

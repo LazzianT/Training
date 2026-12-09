@@ -3,10 +3,14 @@ import { useId } from 'react';
 const KEYS = ['A', 'B', 'C', 'D'] as const;
 type Key = (typeof KEYS)[number];
 
+export const optionImageFor = (images: Partial<Record<Key, string>> | undefined, key: Key) => images?.[key] ?? '';
+
 type OptionEditorProps = {
   values: Record<Key, string>;
   correct: string;
+  images?: Partial<Record<Key, string>>;
   onChange: (key: Key, value: string) => void;
+  onImageChange: (key: Key, value: string) => void;
   onCorrectChange: (key: Key) => void;
 };
 
@@ -15,7 +19,7 @@ type OptionEditorProps = {
   choosing the correct answer costs one click instead of opening a dropdown and
   picking from a list. It is a real radiogroup, so arrow keys work.
 */
-export const OptionEditor = ({ values, correct, onChange, onCorrectChange }: OptionEditorProps) => {
+export const OptionEditor = ({ values, correct, images, onChange, onImageChange, onCorrectChange }: OptionEditorProps) => {
   const groupId = useId();
 
   return (
@@ -52,7 +56,19 @@ export const OptionEditor = ({ values, correct, onChange, onCorrectChange }: Opt
               onChange={(event) => onChange(key, event.target.value)}
               placeholder={`Teks pilihan ${key}`}
               className="min-w-0 flex-1 border-0 bg-white px-3 text-sm text-slate-900 outline-none placeholder:text-slate-500"
+              onPaste={(event) => {
+                const item = [...event.clipboardData.items].find((entry) => entry.type.startsWith('image/'));
+                const file = item?.getAsFile();
+                if (!file) return;
+                event.preventDefault();
+                const reader = new FileReader();
+                reader.onload = () => onImageChange(key, String(reader.result));
+                reader.readAsDataURL(file);
+              }}
+              aria-label={`Teks pilihan ${key}. Tempel gambar dengan Ctrl+V`}
             />
+            {optionImageFor(images, key) ? <img src={optionImageFor(images, key)} alt={`Gambar pilihan ${key}`} className="max-h-20 max-w-24 border border-slate-200 object-contain" /> : null}
+            {optionImageFor(images, key) && <button type="button" className="px-2 text-xs text-slate-600 underline" onClick={() => onImageChange(key, '')} aria-label={`Hapus gambar pilihan ${key}`}>Hapus</button>}
           </div>
         );
       })}
