@@ -67,6 +67,15 @@ import {
   updateMateriBody,
   updatePesertaBody,
 } from './ojt.schema.js';
+import {
+  getOjtAttendanceSheet,
+  getOjtFeedbackSheet,
+  getOjtScoreSheet,
+  hasHrFeedback,
+  saveOjtAttendance,
+  saveOjtManualFeedback,
+  saveOjtManualScore,
+} from './ojt.manual.repository.js';
 
 const fail = (response, status, code, message, details) => {
   response.status(status).json({
@@ -1089,6 +1098,11 @@ ojtPublicRouter.post('/access/:token/feedback', async (request, response, next) 
       publicError(response, 404, 'PESERTA_NOT_FOUND', 'Kode peserta tidak terdaftar pada batch ini.');
       return;
     }
+    // HR's copy of the paper form is the record; the QR form must not overwrite it.
+    if (await hasHrFeedback(access.batch_id, access.materi_id, peserta.id)) {
+      publicError(response, 409, 'ALREADY_SUBMITTED', 'Feedback Anda sudah dicatat oleh Human Capital.');
+      return;
+    }
     const entries = body.data.entries.map((entry) => ({
       aspect: entry.aspect,
       score: entry.score,
@@ -1099,4 +1113,111 @@ ojtPublicRouter.post('/access/:token/feedback', async (request, response, next) 
   } catch (error) {
     next(error);
   }
+});
+/*
+  ---- Paper flow: HR records what participants wrote on paper ----
+
+  One material of one batch at a time. HR's entry replaces a QR submission.
+*/
+const MANUAL_MESSAGES = {
+  MATERIAL_NOT_SCHEDULED: 'Materi ini tidak ada di jadwal batch.',
+  TEST_NOT_PUBLISHED: 'Soal materi ini belum diterbitkan. Terbitkan soal terlebih dahulu.',
+  PARTICIPANT_NOT_FOUND: 'Peserta bukan anggota batch ini.',
+  QUESTION_NOT_IN_TEST: 'Ada soal yang bukan bagian dari tes ini. Muat ulang lembar nilai.',
+  BATCH_CLOSED: 'Batch sudah ditutup. Buka lagi batch bila perlu koreksi.',
+};
+const manualFail = (response, result) => {
+  const status = result.reason === 'PARTICIPANT_NOT_FOUND' || result.reason === 'MATERIAL_NOT_SCHEDULED' ? 404 : 409;
+  const message = result.reason === 'SCORE_OUT_OF_RANGE' ? `Nilai essay melebihi poin maksimum (${result.max}).` : MANUAL_MESSAGES[result.reason];
+  fail(response, status, result.reason, message);
+};
+const scopeParams = (request) => ({
+  batchId: idParam.safeParse(request.params.id),
+  materiId: idParam.safeParse(request.params.materiId),
+});
+// A sheet lists each question, aspect, or participant once; a repeat would double-count.
+const unique = (key) => (list) => new Set(list.map((item) => item[key])).size === list.length;
+const manualScoreBody = z.object({
+  phase: z.enum(['pre', 'post']),
+  pg: z.array(z.object({ questionId: z.coerce.number().int().positive(), answer: z.enum(['A', 'B', 'C', 'D']).nullable() })).max(500).refine(unique('questionId')),
+  essay: z.array(z.object({ questionId: z.coerce.number().int().positive(), score: z.coerce.number().min(0).max(1000).nullable() })).max(200).refine(unique('questionId')),
+});
+const manualFeedbackBody = z.object({
+  entries: z.array(z.object({ aspect: z.string().trim().min(1).max(100), score: z.coerce.number().int().min(1).max(5) })).min(1).max(50).refine(unique('aspect')),
+  comment: z.string().max(5000).optional().nullable(),
+});
+const manualAttendanceBody = z.object({
+  entries: z.array(z.object({ pesertaId: z.coerce.number().int().positive(), status: z.enum(['hadir', 'tidak_hadir', 'izin']) })).min(1).max(500).refine(unique('pesertaId')),
+});
+
+ojtRouter.get('/batches/:id/materi/:materiId/scoresheet', async (request, response, next) => {
+  if (!requireHumanCapital(response, response.locals.actor)) return;
+  const { batchId, materiId } = scopeParams(request);
+  const phase = z.enum(['pre', 'post']).safeParse(request.query.phase);
+  if (!batchId.success || !materiId.success || !phase.success) return fail(response, 400, 'VALIDATION_ERROR', 'Permintaan tidak valid.');
+  try {
+    const sheet = await getOjtScoreSheet(batchId.data, materiId.data, phase.data);
+    if (sheet.reason) return manualFail(response, sheet);
+    response.json(sheet);
+  } catch (error) { next(error); }
+});
+
+ojtRouter.put('/batches/:id/materi/:materiId/scoresheet/:pesertaId', async (request, response, next) => {
+  if (!requireHumanCapital(response, response.locals.actor)) return;
+  const { batchId, materiId } = scopeParams(request);
+  const pesertaId = idParam.safeParse(request.params.pesertaId);
+  const body = manualScoreBody.safeParse(request.body);
+  if (!batchId.success || !materiId.success || !pesertaId.success || !body.success) return fail(response, 400, 'VALIDATION_ERROR', 'Isian nilai tidak valid.');
+  try {
+    const result = await saveOjtManualScore(batchId.data, materiId.data, pesertaId.data, body.data.phase, body.data, response.locals.actor.nip);
+    if (result.reason) return manualFail(response, result);
+    response.json(result);
+  } catch (error) { next(error); }
+});
+
+ojtRouter.get('/batches/:id/materi/:materiId/feedback', async (request, response, next) => {
+  if (!requireHumanCapital(response, response.locals.actor)) return;
+  const { batchId, materiId } = scopeParams(request);
+  if (!batchId.success || !materiId.success) return fail(response, 400, 'VALIDATION_ERROR', 'Permintaan tidak valid.');
+  try {
+    const sheet = await getOjtFeedbackSheet(batchId.data, materiId.data);
+    if (sheet.reason) return manualFail(response, sheet);
+    response.json(sheet);
+  } catch (error) { next(error); }
+});
+
+ojtRouter.put('/batches/:id/materi/:materiId/feedback/:pesertaId', async (request, response, next) => {
+  if (!requireHumanCapital(response, response.locals.actor)) return;
+  const { batchId, materiId } = scopeParams(request);
+  const pesertaId = idParam.safeParse(request.params.pesertaId);
+  const body = manualFeedbackBody.safeParse(request.body);
+  if (!batchId.success || !materiId.success || !pesertaId.success || !body.success) return fail(response, 400, 'VALIDATION_ERROR', 'Isian feedback tidak valid.');
+  try {
+    const result = await saveOjtManualFeedback(batchId.data, materiId.data, pesertaId.data, body.data.entries, body.data.comment ?? null, response.locals.actor.nip);
+    if (result.reason) return manualFail(response, result);
+    response.json(result);
+  } catch (error) { next(error); }
+});
+
+ojtRouter.get('/batches/:id/materi/:materiId/absensi', async (request, response, next) => {
+  if (!requireHumanCapital(response, response.locals.actor)) return;
+  const { batchId, materiId } = scopeParams(request);
+  if (!batchId.success || !materiId.success) return fail(response, 400, 'VALIDATION_ERROR', 'Permintaan tidak valid.');
+  try {
+    const sheet = await getOjtAttendanceSheet(batchId.data, materiId.data);
+    if (sheet.reason) return manualFail(response, sheet);
+    response.json(sheet);
+  } catch (error) { next(error); }
+});
+
+ojtRouter.put('/batches/:id/materi/:materiId/absensi', async (request, response, next) => {
+  if (!requireHumanCapital(response, response.locals.actor)) return;
+  const { batchId, materiId } = scopeParams(request);
+  const body = manualAttendanceBody.safeParse(request.body);
+  if (!batchId.success || !materiId.success || !body.success) return fail(response, 400, 'VALIDATION_ERROR', 'Isian absensi tidak valid.');
+  try {
+    const result = await saveOjtAttendance(batchId.data, materiId.data, body.data.entries, response.locals.actor.nip);
+    if (result.reason) return manualFail(response, result);
+    response.json(result);
+  } catch (error) { next(error); }
 });

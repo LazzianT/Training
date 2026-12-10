@@ -32,12 +32,14 @@ const QR_LABEL: Record<QrAccess['purpose'], string> = {
 };
 
 const TestResults = ({ title, submissions }: { title: string; submissions: AssessmentResults['submissions'] }) => {
-  const average = submissions.length
-    ? Math.round(submissions.reduce((total, item) => total + (item.percentage ?? 0), 0) / submissions.length)
-    : 0;
+  // An ungraded essay leaves the sheet incomplete: it is not a zero, so it stays out of the average.
+  const scored = submissions.filter((item) => item.complete && item.percentage !== null);
+  const average = scored.length
+    ? Math.round(scored.reduce((total, item) => total + (item.percentage ?? 0), 0) / scored.length)
+    : null;
 
   return (
-    <Panel title={title} description={`Rata-rata ${average}`}>
+    <Panel title={title} description={average === null ? 'Belum ada nilai lengkap' : `Rata-rata ${average}%`}>
       {submissions.length === 0 ? (
         <EmptyState title="Belum ada jawaban" description={`Belum ada peserta yang mengirim ${title.toLowerCase()}.`} />
       ) : (
@@ -59,7 +61,7 @@ const TestResults = ({ title, submissions }: { title: string; submissions: Asses
                   </td>
                   <td className="px-3 py-2.5 text-sm text-slate-600">{item.status}</td>
                   <td className="px-3 py-2.5 text-right text-sm font-semibold text-slate-900 tabular-nums">
-                    {item.percentage ?? 0}
+                    {item.complete && item.percentage !== null ? `${item.percentage}%` : 'Belum lengkap'}
                   </td>
                 </tr>
               ))}

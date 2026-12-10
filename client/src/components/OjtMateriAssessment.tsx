@@ -1,3 +1,4 @@
+import { KKP_MODE } from '../lib/kkp.js';
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import type { OjtAssessmentSummary, OjtBatchStatus } from '@training/contracts';
@@ -169,7 +170,7 @@ export const OjtMateriAssessment = ({ token, batchId, batchStatus, entry, onClos
           )}
         </div>
 
-        <div>
+        {!KKP_MODE && (<div>
           <p className="text-xs font-semibold tracking-[0.1em] text-slate-500 uppercase">Kode QR</p>
           <div className="mt-2 grid gap-2 sm:grid-cols-2">
             {PURPOSES.map((purpose) => {
@@ -217,7 +218,7 @@ export const OjtMateriAssessment = ({ token, batchId, batchStatus, entry, onClos
             </button>
             <span className="text-xs text-slate-500">Empat tujuan sekaligus.</span>
           </div>
-        </div>
+        </div>)}
 
         {qr && (
           <div className="enter-qr flex flex-wrap items-center gap-4 border border-slate-200 p-4">

@@ -52,6 +52,9 @@ const ScoreCell = ({ cell }: { cell: OjtScoreCell }) => {
   if (cell.state === 'mengerjakan') {
     return <span className="text-xs font-semibold text-amber-700">Sedang mengerjakan</span>;
   }
+  if (cell.state === 'belum_lengkap') {
+    return <span className="text-xs font-semibold text-amber-700">Essay belum dinilai</span>;
+  }
   if (cell.state === 'tanpa_nilai') {
     return <span className="text-xs text-slate-500">Tidak ada soal dinilai</span>;
   }
@@ -356,6 +359,12 @@ const submitPeserta = async () => {
           </p>
         </div>
         <div data-tour="ojt.status" className="flex flex-wrap items-center gap-2">
+          <Link
+            to={`/ojt/${batch.id}/hasil`}
+            className="flex h-11 items-center bg-accent px-3.5 text-sm font-semibold text-slate-900 outline-none transition duration-150 hover:bg-accent-strong focus-visible:ring-2 focus-visible:ring-black focus-visible:ring-offset-2"
+          >
+            Catat Hasil
+          </Link>
           {/*
             Closed can be reopened. Otherwise a mistaken close is permanent, and
             the only way back would be editing the row by hand in SQL.

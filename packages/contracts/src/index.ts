@@ -393,10 +393,13 @@ export type OjtQuestionInput = {
  * bank produces; that is not a score of zero and must not read as one.
  */
 export type OjtScoreCell = {
-  state: 'belum' | 'mengerjakan' | 'selesai' | 'tanpa_nilai';
+  /** `belum_lengkap`: locked, but an essay still waits for HR's correction. */
+  state: 'belum' | 'mengerjakan' | 'selesai' | 'tanpa_nilai' | 'belum_lengkap';
   score: number | null;
   totalScore: number | null;
   percentage: number | null;
+  /** admin: HR typed the paper sheet in. self: the participant submitted it. */
+  source?: 'admin' | 'self';
 };
 
 export type OjtResults = {

@@ -1,6 +1,7 @@
 import { createHash, randomBytes, randomUUID } from 'node:crypto';
 import sql from 'mssql';
 import { query, transaction } from '../../db/pool.js';
+import { toTime } from './ojt.repository.js';
 import { config } from '../../config.js';
 import { storeQuestionImage } from '../assessment/question-image-storage.js';
 
@@ -116,8 +117,8 @@ export const getAssessmentSummary = async (batchId) => {
     materiKode: row.materi_kode,
     materiNama: row.materi_nama,
     tanggal: toIso(row.tanggal),
-    jamMulai: row.jam_mulai ? String(row.jam_mulai).slice(0, 5) : null,
-    jamSelesai: row.jam_selesai ? String(row.jam_selesai).slice(0, 5) : null,
+    jamMulai: toTime(row.jam_mulai),
+    jamSelesai: toTime(row.jam_selesai),
     pengisiNip: row.pengisi_nip ?? null,
     catatan: row.catatan ?? null,
     pesertaCount: Number(row.peserta_count),
@@ -598,7 +599,11 @@ export const submitAnswers = async (sessionId, testSetId, answers) => {
     const score = correct ? Number(question.point) : 0;
 
     await query(
-      `DELETE FROM dbo.training_ojt_answer_pg WHERE session_id = @sessionId AND question_id = @questionId;`,
+      // Grade first: it references the answer, and deleting the answer alone fails on the FK.
+      `DELETE g FROM dbo.training_ojt_answer_grade_pg g
+         JOIN dbo.training_ojt_answer_pg a ON a.id = g.answer_id
+         WHERE a.session_id = @sessionId AND a.question_id = @questionId;
+       DELETE FROM dbo.training_ojt_answer_pg WHERE session_id = @sessionId AND question_id = @questionId;`,
       (request) => request.input('sessionId', sql.Int, sessionId).input('questionId', sql.Int, answer.questionId),
     );
     await query(
@@ -745,15 +750,32 @@ export const getResults = async (batchId) => {
       (request) => request.input('batchId', sql.Int, batchId),
     ),
     query(
+      /*
+        Maximum from the whole bank, not the answered rows: summing answered
+        questions let a blank shrink the maximum. Essay grades count, and an
+        ungraded essay makes the cell incomplete rather than a lower score.
+      */
       `SELECT s.peserta_id, ts.materi_id, s.phase, s.status,
-              COALESCE(SUM(g.score), 0) AS score, COALESCE(SUM(q.point), 0) AS total_score
+              (SELECT COALESCE(SUM(g.score), 0) FROM dbo.training_ojt_answer_pg a
+                 JOIN dbo.training_ojt_answer_grade_pg g ON g.answer_id = a.id WHERE a.session_id = s.id)
+            + (SELECT COALESCE(SUM(g.score), 0) FROM dbo.training_ojt_answer_essay a
+                 JOIN dbo.training_ojt_answer_grade_essay g ON g.answer_id = a.id WHERE a.session_id = s.id) AS score,
+              (SELECT COALESCE(SUM(q.point), 0) FROM dbo.training_ojt_question_pg q WHERE q.test_set_id = s.test_set_id)
+            + (SELECT COALESCE(SUM(q.max_point), 0) FROM dbo.training_ojt_question_essay q WHERE q.test_set_id = s.test_set_id) AS total_score,
+              (SELECT COUNT(*) FROM dbo.training_ojt_question_essay q
+                 WHERE q.test_set_id = s.test_set_id AND NOT EXISTS (
+                   SELECT 1 FROM dbo.training_ojt_answer_essay a
+                   JOIN dbo.training_ojt_answer_grade_essay g ON g.answer_id = a.id
+                   WHERE a.session_id = s.id AND a.question_id = q.id AND g.score IS NOT NULL)) AS ungraded_essays,
+              CASE WHEN s.dicatat_oleh_nip IS NOT NULL
+                     OR EXISTS (SELECT 1 FROM dbo.training_ojt_answer_pg a JOIN dbo.training_ojt_answer_grade_pg g ON g.answer_id = a.id
+                                WHERE a.session_id = s.id AND g.graded_by_nip IS NOT NULL)
+                     OR EXISTS (SELECT 1 FROM dbo.training_ojt_answer_essay a JOIN dbo.training_ojt_answer_grade_essay g ON g.answer_id = a.id
+                                WHERE a.session_id = s.id AND g.graded_by_nip IS NOT NULL)
+                   THEN 'admin' ELSE 'self' END AS source
        FROM dbo.training_ojt_test_session s
        JOIN dbo.training_ojt_test_set ts ON ts.id = s.test_set_id
-       LEFT JOIN dbo.training_ojt_answer_pg a ON a.session_id = s.id
-       LEFT JOIN dbo.training_ojt_question_pg q ON q.id = a.question_id
-       LEFT JOIN dbo.training_ojt_answer_grade_pg g ON g.answer_id = a.id
-       WHERE s.peserta_id IN (SELECT id FROM dbo.training_ojt_peserta WHERE batch_id = @batchId AND aktif = 1)
-       GROUP BY s.peserta_id, ts.materi_id, s.phase, s.status;`,
+       WHERE s.peserta_id IN (SELECT id FROM dbo.training_ojt_peserta WHERE batch_id = @batchId AND aktif = 1);`,
       (request) => request.input('batchId', sql.Int, batchId)),
     query(
       `SELECT a.materi_id, a.peserta_id, a.status
@@ -794,11 +816,16 @@ export const getResults = async (batchId) => {
     const score = Number(row.score);
     const totalScore = Number(row.total_score);
     if (totalScore === 0) {
-      // Locked, but nothing was gradeable: an essay-only bank. Not a zero.
+      // Locked, but nothing was gradeable: an empty bank. Not a zero.
       return { state: 'tanpa_nilai', score: null, totalScore: null, percentage: null };
+    }
+    if (Number(row.ungraded_essays) > 0) {
+      // Essays wait for HR's paper correction; a partial score would read as final.
+      return { state: 'belum_lengkap', score, totalScore, percentage: null, source: row.source };
     }
     return {
       state: 'selesai',
+      source: row.source,
       score,
       totalScore,
       percentage: Math.round((score / totalScore) * 100),

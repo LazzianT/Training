@@ -304,20 +304,48 @@ Bank soal OJT memakai pola yang sama dengan training reguler: `training_ojt_bank
 Semua tabel OJT terpisah dari `training_*` reguler supaya data OJT tidak pernah tercampur
 ke laporan training.
 
-#### 5.3.3 Kolom petugas pencatat absensi
+#### 5.3.3 Kolom petugas pencatat
 
 Masalah: aturan "setiap pencatatan menyimpan petugas yang mencatat" tidak bisa dipenuhi
-untuk absensi, karena `training_absensi` hanya punya `captured_at` dan `created_at`.
-Bandingkan dengan `training_answer_grade_pg` yang sudah punya `graded_by_nip`.
+untuk semua jenis hasil. `training_absensi` hanya punya `captured_at` dan `created_at`,
+dan beberapa tabel lain sama sekali tidak menyimpan siapa yang mencatat. Bandingkan dengan
+`training_answer_grade_pg` yang sudah punya `graded_by_nip`.
 
-Solusi yang dipilih: tambah satu kolom ke tabel milik kita sendiri.
+Solusi yang dipilih: tambah satu kolom pencatat ke setiap tabel hasil milik kita sendiri.
 
 ```text
-ALTER TABLE dbo.training_absensi ADD recorded_by_nip nvarchar(50) NULL;
+-- Training reguler
+ALTER TABLE dbo.training_absensi        ADD recorded_by_nip  nvarchar(50) NULL;
+ALTER TABLE dbo.training_feedback       ADD recorded_by_nip  nvarchar(50) NULL;
+ALTER TABLE dbo.training_test_session   ADD recorded_by_nip  nvarchar(50) NULL;
+
+-- OJT (penamaan mengikuti tabel OJT)
+ALTER TABLE dbo.training_ojt_answer_grade_pg ADD graded_by_nip    nvarchar(50) NULL;
+ALTER TABLE dbo.training_ojt_feedback        ADD dicatat_oleh_nip nvarchar(50) NULL;
+ALTER TABLE dbo.training_ojt_test_session    ADD dicatat_oleh_nip nvarchar(50) NULL;
 ```
 
-Kolom ini nullable karena baris lama tidak punya nilai. `ALTER` diizinkan karena
-`training_absensi` adalah tabel milik aplikasi ini, bukan tabel sistem lain.
+| Kolom | Arti |
+|---|---|
+| `training_absensi.recorded_by_nip` | Admin yang mencatat kehadiran dari daftar hadir |
+| `training_feedback.recorded_by_nip` | Admin yang menyalin formulir feedback |
+| `training_test_session.recorded_by_nip` | Admin yang menyalin lembar jawaban. Lembar yang seluruh jawabannya kosong tetap tercatat sebagai pencatatan admin |
+| `training_ojt_answer_grade_pg.graded_by_nip` | Admin yang menilai jawaban pilihan ganda OJT. Padanan kolom yang sudah ada di `training_answer_grade_pg` |
+| `training_ojt_feedback.dicatat_oleh_nip` | Admin yang menyalin formulir feedback OJT |
+| `training_ojt_test_session.dicatat_oleh_nip` | Admin yang menyalin lembar jawaban OJT |
+
+Aturan pembacaan:
+
+- Kolom terisi berarti hasil dicatat admin dari formulir lapangan. Pencatatan admin selalu
+  menggantikan isian sebelumnya untuk peserta yang sama.
+- Kolom `NULL` berarti baris lama atau isian mandiri peserta.
+- Semua kolom nullable karena baris lama tidak punya nilai. `ALTER` diizinkan karena semua
+  tabel di atas milik aplikasi ini, bukan tabel sistem lain.
+
+Status penerapan: aplikasi menambahkan kolom ini sendiri saat server start
+(`ensureAssessmentSchema` di `server/src/modules/assessment/assessment.repository.js`, memakai
+`IF COL_LENGTH(...) IS NULL`). Sebelum deploy ke server bersama, daftar ini **wajib**
+melewati review DBA.
 
 ### 5.4 Tabel yang belum dipakai fitur yang sedang dikerjakan
 
