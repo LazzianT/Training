@@ -10,6 +10,7 @@ import {
   IconRingkasan,
   IconSertifikat,
 } from './icons.js';
+import { KKP_MODE } from '../lib/kkp.js';
 
 type IconType = ComponentType<{ className?: string }>;
 
@@ -111,7 +112,7 @@ export const SidebarNav = ({ canManageEvents, canViewMyEvents, showLabels, onReq
       items: [
         { label: 'Ringkasan', to: '/dashboard', icon: IconRingkasan, end: true },
         // Personal to whoever is signed in, so every role gets them.
-        { label: 'Sertifikat Saya', to: '/certificates', icon: IconSertifikat },
+        ...(KKP_MODE ? [] : [{ label: 'Sertifikat Saya', to: '/certificates', icon: IconSertifikat }]),
         { label: 'Cara Pakai', to: '/how-to-use', icon: IconBantuan },
       ],
     },
@@ -141,7 +142,7 @@ export const SidebarNav = ({ canManageEvents, canViewMyEvents, showLabels, onReq
               },
             ]
           : []),
-        ...(canViewMyEvents ? [{ label: 'Acara Saya', to: '/my-events', icon: IconAcaraSaya }] : []),
+        ...(canViewMyEvents && !KKP_MODE ? [{ label: 'Acara Saya', to: '/my-events', icon: IconAcaraSaya }] : []),
       ],
     },
   ].filter((section) => section.items.length > 0);

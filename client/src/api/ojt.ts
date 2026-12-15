@@ -257,3 +257,39 @@ export const submitOjtFeedback = (qrToken: string, body: unknown) =>
     ...send(body),
     method: 'POST',
   }, true);
+
+/* ---- Paper flow: HR records what participants wrote on paper, per material ---- */
+
+type OjtPerson = { id: string; code: string; name: string; source: 'admin' | 'self' | null; recordedBy: string | null };
+export type OjtSheetContext = {
+  tanggal: string; materiNama: string; materiKode: string; batchJudul: string; batchKode: string;
+  lokasi: string | null; batchStatus: string;
+};
+export type OjtScoreSheet = {
+  context: OjtSheetContext & { phase: 'pre' | 'post' };
+  pg: { id: number; number: number; text: string; options: Record<'A' | 'B' | 'C' | 'D', string>; correct: 'A' | 'B' | 'C' | 'D'; point: number }[];
+  essay: { id: number; number: number; text: string; maxPoint: number | null }[];
+  participants: (OjtPerson & { department: string | null; recordedAt: string | null; answers: Record<string, 'A' | 'B' | 'C' | 'D'>; essayScores: Record<string, number | null> })[];
+};
+export type OjtFeedbackSheet = { context: OjtSheetContext; participants: (OjtPerson & { scores: Record<string, number | null>; comment: string | null })[] };
+export type OjtAttendanceSheet = { context: OjtSheetContext; participants: (OjtPerson & { status: string | null; recordedAt: string | null })[] };
+
+const scope = (batchId: number, materiId: number) => `/api/ojt/admin/batches/${batchId}/materi/${materiId}`;
+
+export const fetchOjtScoreSheet = (token: string, batchId: number, materiId: number, phase: 'pre' | 'post') =>
+  call<OjtScoreSheet>(`${scope(batchId, materiId)}/scoresheet?phase=${phase}`, admin(token));
+
+export const saveOjtScoreSheet = (token: string, batchId: number, materiId: number, pesertaId: string, body: unknown) =>
+  call<{ sessionId: number; replaced: boolean }>(`${scope(batchId, materiId)}/scoresheet/${pesertaId}`, { method: 'PUT', ...admin(token, body) });
+
+export const fetchOjtFeedbackSheet = (token: string, batchId: number, materiId: number) =>
+  call<OjtFeedbackSheet>(`${scope(batchId, materiId)}/feedback`, admin(token));
+
+export const saveOjtFeedbackSheet = (token: string, batchId: number, materiId: number, pesertaId: string, body: unknown) =>
+  call<{ saved: number }>(`${scope(batchId, materiId)}/feedback/${pesertaId}`, { method: 'PUT', ...admin(token, body) });
+
+export const fetchOjtAttendanceSheet = (token: string, batchId: number, materiId: number) =>
+  call<OjtAttendanceSheet>(`${scope(batchId, materiId)}/absensi`, admin(token));
+
+export const saveOjtAttendanceSheet = (token: string, batchId: number, materiId: number, entries: { pesertaId: number; status: string }[]) =>
+  call<{ recorded: number }>(`${scope(batchId, materiId)}/absensi`, { method: 'PUT', ...admin(token, { entries }) });

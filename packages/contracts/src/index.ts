@@ -397,6 +397,8 @@ export type OjtScoreCell = {
   score: number | null;
   totalScore: number | null;
   percentage: number | null;
+  /** admin: HR typed the paper sheet in. self: the participant submitted it. */
+  source?: 'admin' | 'self';
 };
 
 export type OjtResults = {

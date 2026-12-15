@@ -160,14 +160,22 @@ export const EventDetail = () => {
             {event.judul}
           </h1>
         </div>
-        <Button
-          type="button"
-          variant="secondary"
-          onClick={() => setEdit(!edit)}
-          aria-expanded={edit}
-        >
-          {edit ? 'Tutup Edit' : 'Edit Acara'}
-        </Button>
+        <div className="flex flex-wrap gap-2">
+          <Link
+            to={`/events/${event.id}/hasil`}
+            className="flex h-11 items-center bg-accent px-3.5 text-sm font-semibold text-slate-900 outline-none transition duration-150 hover:bg-accent-strong focus-visible:ring-2 focus-visible:ring-black focus-visible:ring-offset-2"
+          >
+            Catat Hasil
+          </Link>
+          <Button
+            type="button"
+            variant="secondary"
+            onClick={() => setEdit(!edit)}
+            aria-expanded={edit}
+          >
+            {edit ? 'Tutup Edit' : 'Edit Acara'}
+          </Button>
+        </div>
       </header>
 
       {message && (

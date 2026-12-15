@@ -5,7 +5,7 @@ import { authenticate } from '../../middleware/authenticate.js';
 import { config, publicAppUrl } from '../../config.js';
 import { storeQuestionImage } from './question-image-storage.js';
 import { query } from '../../db/pool.js';
-import { addEssayQuestion, addMultipleChoiceQuestion, createQrAccess, createTestSet, deleteEmptyTestSet, deleteQuestion, getAssessmentQrReadiness, getAssessmentResults, getPublicAssessment, listEventParticipants, listQuestions, listQrAccess, listTestSets, publishTestSet, resolveQrAccess, submitAttendance, submitFeedback, submitPublicAssessment } from './assessment.repository.js';
+import { addEssayQuestion, addMultipleChoiceQuestion, createQrAccess, createTestSet, deleteEmptyTestSet, deleteQuestion, getAssessmentQrReadiness, getAssessmentResults, getFeedbackSheet, getPublicAssessment, getScoreSheet, saveManualFeedback, saveManualScore, listEventParticipants, listQuestions, listQrAccess, listTestSets, publishTestSet, resolveQrAccess, submitAttendance, submitFeedback, submitPublicAssessment } from './assessment.repository.js';
 import { getEvent } from '../event/event.repository.js';
 
 const purpose = z.enum(['pre_test', 'post_test', 'feedback', 'attendance']);
@@ -244,5 +244,86 @@ assessmentRouter.delete('/tests/:id', async (request, response, next) => {
     if (!recordset[0] || !await canManage(request, response, recordset[0].event_id)) return response.status(403).json({ error: { code: 'FORBIDDEN', message: 'Tidak berwenang.' } });
     if (!await deleteEmptyTestSet(parsed.data)) return response.status(409).json({ error: { code: 'TEST_NOT_EMPTY', message: 'Test yang sudah berisi soal tidak dapat dihapus.' } });
     response.status(204).end();
+  } catch (error) { next(error); }
+});
+
+/*
+  ---- Paper flow: HR records what participants wrote on paper ----
+
+  HR only. A trainer can read results, but the recorded score is HR's, and the
+  audit trail names HR as the one who entered it.
+*/
+const phaseSchema = z.enum(['pre', 'post']);
+// A sheet lists each question, aspect, or participant once; a repeat would double-count.
+const unique = (key) => (list) => new Set(list.map((item) => item[key])).size === list.length;
+const manualScoreBody = z.object({
+  phase: phaseSchema,
+  pg: z.array(z.object({ questionId: z.coerce.number().int().positive(), answer: z.enum(['A', 'B', 'C', 'D']).nullable() })).max(500).refine(unique('questionId')),
+  essay: z.array(z.object({ questionId: z.coerce.number().int().positive(), score: z.coerce.number().min(0).max(1000).nullable() })).max(200).refine(unique('questionId')),
+});
+const manualFeedbackBody = z.object({
+  entries: z.array(z.object({ aspect: z.string().trim().min(1).max(100), score: z.coerce.number().int().min(1).max(5) })).min(1).max(50).refine(unique('aspect')),
+  comment: z.string().max(5000).optional().nullable(),
+});
+const nipParam = z.string().trim().min(1).max(50);
+
+const requireHr = (response) => {
+  if (response.locals.actor.isCoordinator) return true;
+  response.status(403).json({ error: { code: 'FORBIDDEN', message: 'Hanya admin Human Capital yang dapat mencatat hasil.' } });
+  return false;
+};
+
+assessmentRouter.get('/events/:id/scoresheet', async (request, response, next) => {
+  const parsed = idSchema.safeParse(request.params.id);
+  const phase = phaseSchema.safeParse(request.query.phase);
+  if (!parsed.success || !phase.success) return response.status(400).json({ error: { code: 'VALIDATION_ERROR', message: 'Acara atau fase tidak valid.' } });
+  try {
+    if (!requireHr(response)) return;
+    const sheet = await getScoreSheet(parsed.data, phase.data);
+    if (!sheet) return response.status(409).json({ error: { code: 'TEST_NOT_PUBLISHED', message: 'Soal belum diterbitkan. Terbitkan soal terlebih dahulu.' } });
+    response.json(sheet);
+  } catch (error) { next(error); }
+});
+
+assessmentRouter.put('/events/:id/scoresheet/:nip', async (request, response, next) => {
+  const parsed = idSchema.safeParse(request.params.id);
+  const nip = nipParam.safeParse(request.params.nip);
+  const body = manualScoreBody.safeParse(request.body);
+  if (!parsed.success || !nip.success || !body.success) return response.status(400).json({ error: { code: 'VALIDATION_ERROR', message: 'Isian nilai tidak valid.' } });
+  try {
+    if (!requireHr(response)) return;
+    const result = await saveManualScore(parsed.data, body.data.phase, nip.data, body.data, response.locals.actor.nip);
+    if (result.reason) {
+      const messages = {
+        TEST_NOT_PUBLISHED: 'Soal belum diterbitkan.',
+        PARTICIPANT_NOT_FOUND: 'Peserta tidak terdaftar pada acara ini.',
+        QUESTION_NOT_IN_TEST: 'Ada soal yang bukan bagian dari tes ini. Muat ulang lembar nilai.',
+        SCORE_OUT_OF_RANGE: `Nilai essay melebihi poin maksimum (${result.max}).`,
+      };
+      return response.status(result.reason === 'PARTICIPANT_NOT_FOUND' ? 404 : 409).json({ error: { code: result.reason, message: messages[result.reason] } });
+    }
+    response.json(result);
+  } catch (error) { next(error); }
+});
+
+assessmentRouter.get('/events/:id/feedback', async (request, response, next) => {
+  const parsed = idSchema.safeParse(request.params.id);
+  if (!parsed.success) return response.status(400).json({ error: { code: 'VALIDATION_ERROR', message: 'Id acara tidak valid.' } });
+  try {
+    if (!requireHr(response)) return;
+    response.json(await getFeedbackSheet(parsed.data));
+  } catch (error) { next(error); }
+});
+
+assessmentRouter.put('/events/:id/feedback/:nip', async (request, response, next) => {
+  const parsed = idSchema.safeParse(request.params.id);
+  const nip = nipParam.safeParse(request.params.nip);
+  const body = manualFeedbackBody.safeParse(request.body);
+  if (!parsed.success || !nip.success || !body.success) return response.status(400).json({ error: { code: 'VALIDATION_ERROR', message: 'Isian feedback tidak valid.' } });
+  try {
+    if (!requireHr(response)) return;
+    const result = await saveManualFeedback(parsed.data, nip.data, body.data.entries, body.data.comment ?? null, response.locals.actor.nip);
+    if (result.reason) return response.status(404).json({ error: { code: result.reason, message: 'Peserta tidak terdaftar pada acara ini.' } });
+    response.json(result);
   } catch (error) { next(error); }
 });

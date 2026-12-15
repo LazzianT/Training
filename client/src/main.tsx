@@ -1,6 +1,6 @@
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
-import { BrowserRouter } from 'react-router-dom';
+import { RouterProvider, createBrowserRouter } from 'react-router-dom';
 import { App } from './App.js';
 import { AuthProvider } from './auth/AuthContext.js';
 import { ToastProvider } from './components/Toast.js';
@@ -11,9 +11,12 @@ const root = document.getElementById('root');
 
 if (!root) throw new Error('Root element not found');
 
-createRoot(root).render(
-  <StrictMode>
-    <BrowserRouter>
+// A data router, so a page with unsaved entries can hold navigation (useBlocker).
+// App keeps its own <Routes>, served from one catch-all route.
+const router = createBrowserRouter([
+  {
+    path: '*',
+    element: (
       <ToastProvider>
         <ConfirmProvider>
           <AuthProvider>
@@ -21,6 +24,12 @@ createRoot(root).render(
           </AuthProvider>
         </ConfirmProvider>
       </ToastProvider>
-    </BrowserRouter>
+    ),
+  },
+]);
+
+createRoot(root).render(
+  <StrictMode>
+    <RouterProvider router={router} />
   </StrictMode>,
 );
