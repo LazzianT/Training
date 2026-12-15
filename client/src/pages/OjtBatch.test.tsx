@@ -35,7 +35,16 @@ describe('OjtAttendancePrint', () => {
     const results = { attendanceByMateri: [{ materiId: 5, materiKode: 'M-05', materiNama: 'Safety', tanggal: '2026-12-14', hadir: 1, peserta: [{ kodePeserta: 'OJT-00001', namaLengkap: 'Siti Aminah', hadir: true }] }] } as OjtResults;
     const markup = renderToStaticMarkup(createElement(OjtAttendancePrint, { batch: scheduledBatch, results, selectedJadwalId: 7 }));
     expect(markup).toContain('Safety');
-    expect(markup).not.toContain('14 Des 2026');
+    expect(markup).toContain('14 Des 2026');
+    expect(markup).toContain('/logoDocument.png');
+    expect(markup).toContain('PP-PD-02/IK-006/FR-001');
+    expect(markup).toContain('DAFTAR HADIR');
+    expect(markup).toContain('Tgl. OJT');
+    expect(markup).toContain('Materi On The Job Training');
+    expect(markup).toContain('ojt-document-number');
+    expect(markup).toContain('ojt-trainer-name');
+    expect(markup).toContain('ojt-material-name');
+    expect(markup).not.toContain('<th colSpan="2"');
     expect(markup).toContain('08:00 – 10:00');
     expect(markup).toContain('Pak Andi');
     expect(markup).toContain('Hadir');
@@ -45,6 +54,7 @@ describe('OjtAttendancePrint', () => {
     expect(markup).toContain('Mengetahui,');
     expect(markup).not.toContain('14 Des 2026,');
     expect(markup).toContain('ojt-attendance-signatures');
+    expect(markup.match(/src="\/signed\.png"/g)).toHaveLength(2);
     expect(markup).toContain('print:h-20');
     expect(markup).not.toContain('OJT-00001</td>');
     expect(markup).not.toContain('OJT-00002</td>');
@@ -67,16 +77,23 @@ describe('OjtResultsPrint', () => {
         }],
       }],
     } as unknown as OjtResults;
-    const markup = renderToStaticMarkup(createElement(OjtResultsPrint, { materi: results.byMateri[0], trainerName: 'Pak Andi' }));
+    const markup = renderToStaticMarkup(createElement(OjtResultsPrint, { materi: results.byMateri[0], trainerName: 'Pak Andi', waktu: '08:00 – 10:00' }));
 
     expect(markup).toContain('Safety');
+    expect(markup).toContain('/logoDocument.png');
+    expect(markup).toContain('PP-PD-02/IK-006/FR-001');
+    expect(markup).toContain('14 Des 2026');
+    expect(markup).toContain('Tgl. OJT');
+    expect(markup).toContain('Waktu');
+    expect(markup).toContain('08:00 – 10:00');
     expect(markup).toContain('Siti Aminah');
     expect(markup).toContain('HC &amp; GS');
     expect(markup).toContain('Pak Andi');
     expect(markup).toContain('ojt-attendance-signatures');
+    expect(markup.match(/src="\/signed\.png"/g)).toHaveLength(2);
     expect(markup).toContain('8/10');
     expect(markup).toContain('Belum mengerjakan');
-    expect(markup).not.toContain('%');
+    expect(markup).not.toContain('80%');
   });
 });
 
