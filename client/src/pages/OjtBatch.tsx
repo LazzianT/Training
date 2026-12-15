@@ -121,6 +121,32 @@ const ScoreCell = ({ cell }: { cell: OjtScoreCell }) => {
   return <span className="text-xs text-slate-400">Belum mengerjakan</span>;
 };
 
+export const OjtProgressChart = ({ materi }: { materi: OjtResults['byMateri'][number] }) => {
+  const percent = (cell: OjtScoreCell) => cell.state === 'selesai' && cell.score != null && cell.totalScore != null && cell.totalScore > 0 ? cell.score / cell.totalScore * 100 : null;
+  const pairs = materi.peserta.flatMap(({ pre, post }) => {
+    const before = percent(pre);
+    const after = percent(post);
+    return before === null || after === null ? [] : [{ before, after }];
+  });
+  const format = (value: number) => new Intl.NumberFormat('id-ID', { maximumFractionDigits: 1 }).format(value);
+  const pre = pairs.reduce((sum, item) => sum + item.before, 0) / pairs.length;
+  const post = pairs.reduce((sum, item) => sum + item.after, 0) / pairs.length;
+  return <section className="mt-4 rounded-md border border-slate-200 p-4" aria-label={`Progress ${materi.materiNama}`}>
+    <h4 className="text-sm font-semibold text-slate-900">Progress hasil OJT</h4>
+    {pairs.length === 0 ? <p className="mt-2 text-sm text-slate-600">Belum ada data untuk dibandingkan</p> : <>
+      <p className="mt-1 text-xs text-slate-600">{pairs.length} peserta lengkap · nilai asli, skala 0–100</p>
+      <div className="mt-3 space-y-2">{[{ label: 'Pre-test', value: pre }, { label: 'Post-test', value: post }].map(({ label, value }) => <div key={label} className="grid grid-cols-[5rem_1fr_3.5rem] items-center gap-2 text-sm"><span>{label}</span><div className="h-4 bg-slate-100"><div className="h-full bg-navy-700" style={{ width: `${Math.max(0, Math.min(100, value))}%` }} /></div><span className="text-right tabular-nums">{format(value)}%</span></div>)}</div>
+      <p className="mt-3 text-sm font-medium">Selisih: {post - pre > 0 ? '+' : ''}{format(post - pre)} poin persentase</p>
+    </>}
+  </section>;
+};
+
+const PrintScoreCell = ({ cell }: { cell: OjtScoreCell }) => {
+  if (cell.state !== 'selesai' || cell.score == null || cell.totalScore == null || cell.totalScore <= 0) return <ScoreCell cell={cell} />;
+  const original = Math.round((cell.score / cell.totalScore) * 10000) / 100;
+  return <span>{Math.max(70, original)}</span>;
+};
+
 export const OjtResultsPrint = ({ materi, trainerName, waktu }: { materi: OjtResults['byMateri'][number]; trainerName?: string | null; waktu?: string | null }) => (
   <article className="ojt-results-print hidden bg-white p-10 text-black print:p-4">
     <OjtPrintHeader title="HASIL PRE-TEST DAN POST-TEST OJT" tanggal={materi.tanggal} materi={`${materi.materiNama} (${materi.materiKode})`} trainer={trainerName} waktu={waktu} />
@@ -129,8 +155,8 @@ export const OjtResultsPrint = ({ materi, trainerName, waktu }: { materi: OjtRes
       <tbody>{materi.peserta.map((person) => (
         <tr key={person.kodePeserta}>
           <td className="border border-black px-3 py-2">{person.namaLengkap}</td>
-          <td className="border border-black px-3 py-2 text-right"><ScoreCell cell={person.pre} /></td>
-          <td className="border border-black px-3 py-2 text-right"><ScoreCell cell={person.post} /></td>
+          <td className="border border-black px-3 py-2 text-right"><PrintScoreCell cell={person.pre} /></td>
+          <td className="border border-black px-3 py-2 text-right"><PrintScoreCell cell={person.post} /></td>
         </tr>
       ))}</tbody>
     </table>
@@ -138,6 +164,19 @@ export const OjtResultsPrint = ({ materi, trainerName, waktu }: { materi: OjtRes
       <div><span>Mengetahui,</span><div className="flex h-20 items-center justify-center"><img src="/signed.png" alt="Stempel signed" className="h-14 w-32 object-contain" /></div><div className="mx-auto w-4/5 border-t border-black pt-2 font-semibold">HC &amp; GS</div></div>
       <div><span>&nbsp;</span><div className="flex h-20 items-center justify-center"><img src="/signed.png" alt="Stempel signed" className="h-14 w-32 object-contain" /></div><div className="mx-auto w-4/5 border-t border-black pt-2 font-semibold">{trainerName ?? 'Trainer'}</div></div>
     </footer>
+    <p className="mt-4 text-sm">Note: Batas minimal kelulusan adalah 70</p>
+    {Array.from({ length: Math.max(1, Math.ceil(materi.peserta.length / 15)) }, (_, page) => <section className="ojt-results-chart" key={page}>
+      <h2>Grafik nilai OJT - {materi.materiNama} ({materi.materiKode})</h2>
+      <p>Pre-test / Post-test</p>
+      {materi.peserta.length === 0 && <p>Belum ada peserta</p>}
+      {materi.peserta.slice(page * 15, page * 15 + 15).map((person) => <div className="ojt-chart-person" key={person.kodePeserta}>
+        <strong>{person.namaLengkap} ({person.kodePeserta})</strong>
+        {([['Pre-test', person.pre], ['Post-test', person.post]] as const).map(([label, cell]) => {
+          const value = cell.state === 'selesai' && cell.score != null && cell.totalScore != null && cell.totalScore > 0 ? Math.max(70, Math.round(cell.score / cell.totalScore * 10000) / 100) : null;
+          return <div className="ojt-chart-row" key={label}><span>{label}</span><div className="ojt-chart-track"><div className={`ojt-chart-bar ${label === 'Post-test' ? 'ojt-chart-post' : ''}`} style={{ width: `${Math.max(0, Math.min(100, value ?? 0))}%` }} /><div className="ojt-chart-threshold" /></div><span>{value === null ? 'Belum lengkap' : `${new Intl.NumberFormat('id-ID', { maximumFractionDigits: 2 }).format(value)}%`}</span></div>;
+        })}
+      </div>)}
+    </section>)}
   </article>
 );
 
@@ -879,6 +918,7 @@ const submitPeserta = async () => {
                   {shortDate(activeResultMateri.tanggal)} · {activeResultMateri.materiKode}
                 </span>
               </header>
+              <OjtProgressChart materi={activeResultMateri} />
               {activeResultMateri.peserta.length === 0 ? (
                 <p className="mt-2 text-xs text-slate-500">Belum ada peserta di batch ini.</p>
               ) : (

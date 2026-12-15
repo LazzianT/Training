@@ -209,6 +209,17 @@ body.assessment-access-page {
     font-family: Tahoma, Arial, sans-serif;
   }
 
+  .ojt-results-chart { break-before: page; font-size: 10pt; }
+  .ojt-results-chart h2 { margin-bottom: 6px; font-size: 14pt; font-weight: bold; }
+  .ojt-results-chart p { margin: 4px 0 10px; }
+  .ojt-chart-person { break-inside: avoid; margin-top: 8px; font-size: 9pt; line-height: 1.2; }
+  .ojt-chart-person strong { display: block; margin-bottom: 3px; }
+  .ojt-chart-row { display: grid; grid-template-columns: 65px 1fr 90px; align-items: center; gap: 8px; margin-top: 2px; }
+  .ojt-chart-track { position: relative; height: 11px; border: 1px solid #aaa; }
+  .ojt-chart-bar { height: 100%; background: #638d42; print-color-adjust: exact; }
+  .ojt-chart-post { background: #8aaed5; }
+  .ojt-chart-threshold { position: absolute; left: 70%; top: -2px; bottom: -2px; border-left: 2px solid #16704a; }
+
   body:has(.ojt-participant-print) #root {
     display: none !important;
   }

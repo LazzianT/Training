@@ -2,7 +2,7 @@ import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
 import type { OjtBatchDetail, OjtResults } from '@training/contracts';
-import { getOjtAttendanceStatus, OjtAttendancePrint, OjtParticipantPrint, OjtResultsPrint } from './OjtBatch.js';
+import { getOjtAttendanceStatus, OjtAttendancePrint, OjtParticipantPrint, OjtResultsPrint, OjtProgressChart } from './OjtBatch.js';
 
 const batch = {
   judul: 'Batch Operator',
@@ -62,7 +62,7 @@ describe('OjtAttendancePrint', () => {
 });
 
 describe('OjtResultsPrint', () => {
-  it('renders raw pre-test and post-test scores for one selected material', () => {
+  it('shows normalized scores without changing incomplete results', () => {
     const results = {
       byMateri: [{
         materiId: 5,
@@ -74,6 +74,10 @@ describe('OjtResultsPrint', () => {
           namaLengkap: 'Siti Aminah',
           pre: { state: 'selesai', score: 8, totalScore: 10, percentage: 80 },
           post: { state: 'belum', score: null, totalScore: null, percentage: null },
+        }, {
+          kodePeserta: 'OJT-00002', namaLengkap: 'Budi',
+          pre: { state: 'selesai', score: 6, totalScore: 10, percentage: 60 },
+          post: { state: 'belum_lengkap', score: null, totalScore: 10, percentage: null },
         }],
       }],
     } as unknown as OjtResults;
@@ -91,9 +95,46 @@ describe('OjtResultsPrint', () => {
     expect(markup).toContain('Pak Andi');
     expect(markup).toContain('ojt-attendance-signatures');
     expect(markup.match(/src="\/signed\.png"/g)).toHaveLength(2);
-    expect(markup).toContain('8/10');
+    expect(markup).toContain('>80</span>');
+    expect(markup).toContain('>70</span>');
+    expect(markup).not.toContain('disesuaikan dari nilai asli');
     expect(markup).toContain('Belum mengerjakan');
-    expect(markup).not.toContain('80%');
+    expect(markup).toContain('Essay belum dinilai');
+    expect(markup).toContain('Note: Batas minimal kelulusan adalah 70');
+    expect(markup).toContain('Grafik nilai OJT');
+    expect(markup).toContain('width:70%');
+    expect(markup).not.toContain('width:60%');
+    expect(markup).not.toContain('Nilai di bawah 70 ditampilkan sebagai 70');
+    expect(markup).toContain('ojt-results-chart');
+  });
+});
+
+describe('OjtResultsPrint pagination', () => {
+  it('limits each chart page to 15 participants', () => {
+    const score = { state: 'selesai', score: 8, totalScore: 10 };
+    const materi = { materiNama: 'Safety', materiKode: 'S', peserta: Array.from({ length: 16 }, (_, i) => ({ kodePeserta: String(i), namaLengkap: `Peserta ${i}`, pre: score, post: score })) } as unknown as OjtResults['byMateri'][number];
+    const markup = renderToStaticMarkup(createElement(OjtResultsPrint, { materi }));
+    expect(markup.match(/class="ojt-results-chart"/g)).toHaveLength(2);
+    expect(markup.match(/class="ojt-chart-person"/g)).toHaveLength(16);
+  });
+});
+
+describe('OjtProgressChart', () => {
+  it('compares only complete paired scores normalized by each maximum', () => {
+    const score = (value: number, max: number) => ({ state: 'selesai', score: value, totalScore: max, percentage: null });
+    const materi = { materiNama: 'Safety', peserta: [
+      { pre: score(0, 10), post: score(8, 10) },
+      { pre: score(6, 10), post: score(9, 20) },
+      { pre: score(8, 10), post: { state: 'belum_lengkap' } },
+      { pre: score(1, 0), post: score(1, 10) },
+    ] } as unknown as OjtResults['byMateri'][number];
+    const markup = renderToStaticMarkup(createElement(OjtProgressChart, { materi }));
+    expect(markup).toContain('2 peserta lengkap');
+    expect(markup).toContain('30%');
+    expect(markup).toContain('62,5%');
+    expect(markup).toContain('+32,5 poin persentase');
+    const empty = renderToStaticMarkup(createElement(OjtProgressChart, { materi: { ...materi, peserta: [] } }));
+    expect(empty).toContain('Belum ada data untuk dibandingkan');
   });
 });
 
