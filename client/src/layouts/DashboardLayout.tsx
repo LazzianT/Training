@@ -224,7 +224,7 @@ export const DashboardLayout = ({ children }: { children: ReactNode }) => {
       </aside>
 
       <main className="min-w-0 max-h-dvh overflow-y-auto print:max-h-none print:overflow-visible">
-        <div className="mx-auto max-w-[68rem] px-4 py-6 sm:px-6 lg:px-10 lg:py-10 print:max-w-none print:p-0">
+        <div className={`mx-auto px-4 py-6 sm:px-6 lg:px-10 lg:py-10 print:max-w-none print:p-0 ${pathname === '/schedules' ? 'max-w-none' : 'max-w-[68rem]'}`}>
           {tour && (
             <div className="mb-3 flex justify-end print:hidden">
               <TourButton id={tour} />

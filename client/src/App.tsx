@@ -4,6 +4,7 @@ import { useAuth } from './auth/AuthContext.js';
 import { DashboardLayout } from './layouts/DashboardLayout.js';
 import { Dashboard } from './pages/Dashboard.js';
 import { EventForm } from './pages/EventForm.js';
+import { AnnualSchedule } from './pages/AnnualSchedule.js';
 import { EventList } from './pages/EventList.js';
 import { EventDetail } from './pages/EventDetail.js';
 import { EventInvitation } from './pages/EventInvitation.js';
@@ -59,6 +60,7 @@ export const App = () => (
       <Route path="/ojt/:batchId/cetak" element={protectedPage(<OjtPrintSheets />)} />
       <Route path="/my-events" element={protectedPage(<MyEvents />)} />
       <Route path="/my-events/:eventId/questions" element={protectedPage(<QuestionEditor />)} />
+      <Route path="/schedules" element={protectedPage(<AnnualSchedule />)} />
       <Route path="/events" element={protectedPage(<EventList />)} />
       <Route path="/events/new" element={protectedPage(<EventForm />)} />
       <Route path="/events/:id/invitation" element={protectedPage(<EventInvitation />)} />

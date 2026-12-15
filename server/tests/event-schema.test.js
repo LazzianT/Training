@@ -27,6 +27,11 @@ describe('attendanceBody', () => {
 });
 
 describe('createEventBody', () => {
+  it('retains a valid optional schedule link and rejects invalid ids', () => {
+    expect(createEventBody.parse({ ...valid, scheduleId: 3 }).scheduleId).toBe(3);
+    expect(createEventBody.safeParse({ ...valid, scheduleId: -1 }).success).toBe(false);
+  });
+
   it('accepts a well formed event', () => {
     expect(createEventBody.safeParse(valid).success).toBe(true);
   });

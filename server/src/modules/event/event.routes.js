@@ -64,6 +64,10 @@ eventRouter.post('/', async (request, response, next) => {
   } catch (error) {
     // 2627 / 2601 and 547 are constraint violations: report them honestly
     // instead of letting the generic handler call it an internal error.
+    if (error?.number === 50001) {
+      fail(response, 404, 'SCHEDULE_NOT_FOUND', 'Rencana tidak ditemukan atau tidak berwenang.');
+      return;
+    }
     if (error?.number === 547) {
       fail(response, 400, 'RUANG_TIDAK_ADA', 'Ruang acara yang dipilih tidak tersedia.');
       return;

@@ -187,6 +187,8 @@ export const createEvent = async (input, createdByNip) => {
     `SET XACT_ABORT ON;
      BEGIN TRANSACTION;
      DECLARE @new_event TABLE (id int);
+     ${input.scheduleId == null ? '' : `IF NOT EXISTS (SELECT 1 FROM dbo.training_jadwal_tahunan WITH (UPDLOCK, HOLDLOCK) WHERE id=@scheduleId AND created_by_nip=@createdByNip)
+       THROW 50001, 'Rencana tidak ditemukan atau tidak berwenang.', 1;`}
      INSERT INTO dbo.training_acara
        (judul, tgl, sasaran, materi_pokok, waktu_mulai, waktu_selesai, ruang_id, status, created_by_nip)
       OUTPUT INSERTED.id INTO @new_event
@@ -202,10 +204,12 @@ export const createEvent = async (input, createdByNip) => {
      LEFT JOIN dbo.hris_Employee h
        ON @trainerType = 'internal' AND h.NIP = @trainerNip AND h.is_Active = '1';
 
+     ${input.scheduleId == null ? '' : 'INSERT dbo.training_jadwal_tahunan_acara (event_id, jadwal_id) SELECT id, @scheduleId FROM @new_event;'}
      SELECT id FROM @new_event;
      COMMIT TRANSACTION;`,
     (request) =>
       request
+        .input('scheduleId', sql.Int, input.scheduleId ?? null)
         .input('judul', sql.NVarChar(200), input.judul)
         .input('tgl', sql.Date, input.tgl)
         .input('sasaran', sql.NVarChar(sql.MAX), input.sasaran)

@@ -3,7 +3,13 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 const query = vi.fn();
 vi.mock('../../db/pool.js', () => ({ query }));
 
-const { getMyEvents } = await import('./event.repository.js');
+const { getMyEvents, createEvent } = await import('./event.repository.js');
+
+it('creates manual events without referencing schedule tables', async () => {
+  query.mockResolvedValueOnce({ recordset: [{ id: 1 }] });
+  await createEvent({ judul: 'A', tgl: '2026-01-01', waktuMulai: '09:00:00', waktuSelesai: '10:00:00', sasaran: 'A', status: 'draft', pengisiAcara: { type: 'external', name: 'A' } }, '123');
+  expect(query.mock.calls.at(-1)[0]).not.toContain('training_jadwal_tahunan');
+});
 
 describe('getMyEvents date range', () => {
   beforeEach(() => query.mockReset().mockResolvedValue({ recordset: [] }));

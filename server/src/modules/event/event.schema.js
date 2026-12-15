@@ -44,6 +44,7 @@ export const attendanceBody = z.object({
 
 export const createEventBody = z
   .object({
+    scheduleId: z.number().int().positive().nullable().optional(),
     judul: z.string().trim().min(1, 'Judul wajib diisi').max(200, 'Judul maksimal 200 karakter'),
     tgl: isoDate,
     waktuMulai: timeOfDay,

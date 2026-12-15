@@ -130,6 +130,7 @@ export type Room = {
 };
 
 export type CreateEventRequest = {
+  scheduleId?: number | null;
   judul: string;
   /** YYYY-MM-DD */
   tgl: string;

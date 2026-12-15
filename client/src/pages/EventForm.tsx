@@ -4,6 +4,7 @@ import type { CreateEventRequest, EventStatus, Room } from '@training/contracts'
 import { EVENT_STATUSES, EVENT_STATUS_LABEL } from '@training/contracts';
 import { useAuth } from '../auth/AuthContext.js';
 import { createEvent, fetchRooms } from '../api/events.js';
+import { fetchSchedules, type AnnualSchedule } from '../api/schedule.js';
 import { searchEmployees } from '../api/employees.js';
 import { ApiRequestError } from '../api/auth.js';
 import {
@@ -24,6 +25,10 @@ export const EventForm = () => {
   const { session, signOut } = useAuth();
   const navigate = useNavigate();
   const [rooms, setRooms] = useState<Room[]>([]);
+  const [scheduleYear, setScheduleYear] = useState(new Date().getFullYear());
+  const [schedules, setSchedules] = useState<AnnualSchedule[]>([]);
+  const [scheduleId, setScheduleId] = useState('');
+  const [scheduleError, setScheduleError] = useState('');
   const [errors, setErrors] = useState<Errors>({});
   const [formError, setFormError] = useState('');
   const [saving, setSaving] = useState(false);
@@ -55,6 +60,13 @@ export const EventForm = () => {
       });
     return () => controller.abort();
   }, [session, signOut]);
+
+  useEffect(() => {
+    if (!session || scheduleYear < 1900 || scheduleYear > 9999) return;
+    let active = true;
+    fetchSchedules(session.accessToken, scheduleYear).then((items) => { if (active) { setSchedules(items); setScheduleError(''); } }).catch((err: unknown) => { if (active) { setSchedules([]); setScheduleError('Jadwal tidak dapat dimuat.'); if (err instanceof ApiRequestError && err.status === 401) signOut(); } });
+    return () => { active = false; };
+  }, [session, signOut, scheduleYear]);
 
   useEffect(() => {
     if (!session || trainerType !== 'internal' || trainerQuery.trim().length < 1) {
@@ -109,6 +121,7 @@ export const EventForm = () => {
     setSaving(true);
 
     const body: CreateEventRequest = {
+      scheduleId: scheduleId ? Number(scheduleId) : null,
       judul: form.judul,
       tgl: form.tgl,
       waktuMulai: form.waktuMulai,
@@ -165,6 +178,17 @@ export const EventForm = () => {
       <form onSubmit={submit} className="mt-6 grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_20rem]" noValidate>
         <div className="grid gap-7 surface-card p-5 sm:p-7">
           <FormSection title="Identitas Acara">
+            <label className="block text-sm font-medium">Tahun jadwal
+              <input type="number" min="1900" max="9999" value={scheduleYear} onChange={(event) => { setScheduleYear(Number(event.target.value)); setScheduleId(''); }} className={inputClass()} />
+            </label>
+            <label className="block text-sm font-medium">Sumber acara
+              <select value={scheduleId} onChange={(event) => { const value = event.target.value; setScheduleId(value); const selected = schedules.find((item) => item.id === Number(value)); if (selected) set('judul', selected.nama); }} className={selectClass()}>
+                <option value="">Manual</option>
+                {schedules.map((item) => <option key={item.id} value={item.id}>{item.nama}</option>)}
+              </select>
+            </label>
+            {scheduleId && <p className="text-sm text-slate-600">Saran tanggal Plan: {schedules.find((item) => item.id === Number(scheduleId))?.tanggal?.filter((entry) => entry.jenis === 'plan').map((entry) => entry.tanggal).join(', ') || 'Belum ada'}</p>}
+            {scheduleError && <p role="alert" className="text-sm text-red-700">{scheduleError}</p>}
             <Field id="judul" label="Judul" error={errors.judul}>
               {(field) => (
                 <input

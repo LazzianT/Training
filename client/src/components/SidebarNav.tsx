@@ -120,6 +120,7 @@ export const SidebarNav = ({ canManageEvents, canViewMyEvents, showLabels, onReq
       heading: 'Event',
       items: canManageEvents
         ? [
+            { label: 'Jadwal Tahunan', to: '/schedules', icon: IconDaftar },
             { label: 'Daftar Acara', to: '/events', icon: IconDaftar, end: true },
             { label: 'Buat Acara', to: '/events/new', icon: IconBuat },
           ]

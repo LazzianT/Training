@@ -9,6 +9,7 @@ import { authRouter } from './modules/auth/auth.routes.js';
 import { dashboardRouter } from './modules/dashboard/dashboard.routes.js';
 import { employeeRouter } from './modules/employee/employee.routes.js';
 import { eventRouter } from './modules/event/event.routes.js';
+import { scheduleRouter } from './modules/schedule/schedule.routes.js';
 import { assessmentRouter } from './modules/assessment/assessment.routes.js';
 import { ojtRouter, ojtPublicRouter } from './modules/ojt/ojt.routes.js';
 import { certificateRouter } from './modules/certificate/certificate.routes.js';
@@ -52,6 +53,7 @@ export const createApp = () => {
   app.use('/api/employees', employeeRouter);
   app.use('/api/certificates', certificateRouter);
   app.use('/api/events', eventRouter);
+  app.use('/api/schedules', scheduleRouter);
   app.use('/api/assessment', assessmentRouter);
   app.use('/api/ojt', ojtPublicRouter);
   app.use('/api/ojt/admin', ojtRouter);
