@@ -1,0 +1,341 @@
+- generic [ref=f1e2]:
+  - generic [ref=f1e3]:
+    - complementary [ref=f1e5]:
+      - generic [ref=f1e6]:
+        - button "Ciutkan sidebar" [expanded] [ref=f1e12]
+        - navigation "Menu utama" [ref=f1e16]:
+          - generic [ref=f1e17]:
+            - paragraph [ref=f1e18]: Utama
+            - list [ref=f1e19]:
+              - listitem [ref=f1e20]:
+                - link "Ringkasan" [ref=f1e21] [cursor=pointer]:
+                  - /url: /dashboard
+              - listitem [ref=f1e28]:
+                - link "Sertifikat Saya" [ref=f1e29] [cursor=pointer]:
+                  - /url: /certificates
+              - listitem [ref=f1e35]:
+                - link "Cara Pakai" [ref=f1e36] [cursor=pointer]:
+                  - /url: /how-to-use
+          - generic [ref=f1e41]:
+            - paragraph [ref=f1e42]: Event
+            - list [ref=f1e43]:
+              - listitem [ref=f1e44]:
+                - link "Daftar Acara" [ref=f1e45] [cursor=pointer]:
+                  - /url: /events
+              - listitem [ref=f1e50]:
+                - link "Buat Acara" [ref=f1e51] [cursor=pointer]:
+                  - /url: /events/new
+          - generic [ref=f1e55]:
+            - paragraph [ref=f1e56]: Pemantauan
+            - list [ref=f1e57]:
+              - listitem [ref=f1e58]:
+                - link "Monitoring Karyawan" [ref=f1e59] [cursor=pointer]:
+                  - /url: /employee-monitoring
+              - listitem [ref=f1e65]:
+                - generic [ref=f1e66]:
+                  - generic [ref=f1e71]: OJT
+                  - button "Buka submenu OJT" [ref=f1e72]
+              - listitem [ref=f1e75]:
+                - link "Acara Saya" [ref=f1e76] [cursor=pointer]:
+                  - /url: /my-events
+      - generic [ref=f1e82]:
+        - generic [ref=f1e83]:
+          - generic [aria-hidden] [ref=f1e84]: MI
+          - generic [ref=f1e85]:
+            - paragraph [ref=f1e86]: MUHAMMAD IRFAAN
+            - paragraph [ref=f1e87]: Human Capital · 0364
+        - button "Keluar" [ref=f1e88]
+    - main [ref=f1e93]:
+      - generic [ref=f1e95]:
+        - generic [ref=f1e96]:
+          - heading "Acara Saya" [level=1] [ref=f1e97]
+          - paragraph [ref=f1e98]: Kelola QR assessment, absensi, soal, dan hasil peserta.
+        - generic [ref=f1e109]:
+          - generic [ref=f1e110]:
+            - paragraph [ref=f1e111]: Acara ditugaskan
+            - paragraph [ref=f1e112]: 9acara
+          - generic [ref=f1e113]:
+            - paragraph [ref=f1e114]: Siap assessment
+            - paragraph [ref=f1e115]: 6acara
+            - paragraph [ref=f1e116]: soal sudah dipublish
+          - generic [ref=f1e117]:
+            - paragraph [ref=f1e118]: Perlu soal
+            - paragraph [ref=f1e119]: 3acara
+          - generic [ref=f1e120]:
+            - paragraph [ref=f1e121]: Total peserta
+            - paragraph [ref=f1e122]: 27orang
+        - generic [ref=f1e123]:
+          - generic [ref=f1e124]:
+            - generic [ref=f1e125]: Cari acara
+            - searchbox "Cari acara" [ref=f1e126]
+          - paragraph [ref=f1e127]: Menampilkan 9 dari 9 acara
+        - generic [ref=f1e128]:
+          - article [ref=f1e129]:
+            - generic [ref=f1e130]:
+              - generic [ref=f1e131]:
+                - generic [ref=f1e132]:
+                  - generic [ref=f1e133]: Draf
+                  - generic [ref=f1e134]: 04 Des 2026
+                - heading [level=2] [ref=f1e135]:
+                  - link "Sasaran Mutu Perusahaan" [ref=f1e136] [cursor=pointer]:
+                    - /url: /events/344
+                - paragraph [ref=f1e137]: MAIMUNAH · Serbaguna
+              - generic [ref=f1e138]:
+                - generic [ref=f1e139]: "7"
+                - text: peserta
+            - list [ref=f1e141]:
+              - listitem [ref=f1e142]:
+                - generic [ref=f1e145]: Soal assessment
+                - generic [ref=f1e146]: selesai
+              - listitem [ref=f1e147]:
+                - generic [ref=f1e150]: Peserta
+                - generic [ref=f1e151]: selesai
+            - generic [ref=f1e152]:
+              - generic [ref=f1e153]:
+                - button "QR Absensi" [ref=f1e154]
+                - button "QR Feedback" [ref=f1e155]
+                - button "QR Pre-test" [ref=f1e156]
+                - button "QR Post-test" [ref=f1e157]
+              - generic [ref=f1e158]:
+                - link "Kelola Soal" [ref=f1e159] [cursor=pointer]:
+                  - /url: /my-events/344/questions
+                - button "Lihat Hasil" [ref=f1e160]
+          - article [ref=f1e161]:
+            - generic [ref=f1e162]:
+              - generic [ref=f1e163]:
+                - generic [ref=f1e164]:
+                  - generic [ref=f1e165]: Terbit
+                  - generic [ref=f1e166]: 06 Nov 2026
+                - heading [level=2] [ref=f1e167]:
+                  - link "Tipe tipe consumable & Penggunaannya" [ref=f1e168] [cursor=pointer]:
+                    - /url: /events/342
+                - paragraph [ref=f1e169]: RIYAN FEBRIANSA · Dojo
+              - generic [ref=f1e170]:
+                - generic [ref=f1e171]: "0"
+                - text: peserta
+            - list [ref=f1e173]:
+              - listitem [ref=f1e174]:
+                - generic [ref=f1e177]: Soal assessment
+                - generic [ref=f1e178]: selesai
+              - listitem [ref=f1e179]:
+                - generic [ref=f1e181]:
+                  - text: Peserta
+                  - generic [ref=f1e182]: · belum ada
+                - generic [ref=f1e183]: terhalang
+            - generic [ref=f1e184]:
+              - generic [ref=f1e185]:
+                - button "QR Absensi" [ref=f1e186]
+                - button "QR Feedback" [ref=f1e187]
+                - button "QR Pre-test" [ref=f1e188]
+                - button "QR Post-test" [ref=f1e189]
+              - generic [ref=f1e190]:
+                - link "Kelola Soal" [ref=f1e191] [cursor=pointer]:
+                  - /url: /my-events/342/questions
+                - button "Lihat Hasil" [ref=f1e192]
+          - article [ref=f1e193]:
+            - generic [ref=f1e194]:
+              - generic [ref=f1e195]:
+                - generic [ref=f1e196]:
+                  - generic [ref=f1e197]: Selesai
+                  - generic [ref=f1e198]: 03 Nov 2026
+                - heading [level=2] [ref=f1e199]:
+                  - link "Workshop ESG" [ref=f1e200] [cursor=pointer]:
+                    - /url: /events/343
+                - paragraph [ref=f1e201]: Bestari Group
+              - generic [ref=f1e202]:
+                - generic [ref=f1e203]: "4"
+                - text: peserta
+            - list [ref=f1e205]:
+              - listitem [ref=f1e206]:
+                - generic [ref=f1e209]: Soal assessment
+                - generic [ref=f1e210]: selesai
+              - listitem [ref=f1e211]:
+                - generic [ref=f1e214]: Peserta
+                - generic [ref=f1e215]: selesai
+            - generic [ref=f1e216]:
+              - generic [ref=f1e217]:
+                - button "QR Absensi" [ref=f1e218]
+                - button "QR Feedback" [ref=f1e219]
+                - button "QR Pre-test" [ref=f1e220]
+                - button "QR Post-test" [ref=f1e221]
+              - generic [ref=f1e222]:
+                - link "Kelola Soal" [ref=f1e223] [cursor=pointer]:
+                  - /url: /my-events/343/questions
+                - button "Lihat Hasil" [ref=f1e224]
+          - article [ref=f1e225]:
+            - generic [ref=f1e226]:
+              - generic [ref=f1e227]:
+                - generic [ref=f1e228]:
+                  - generic [ref=f1e229]: Terbit
+                  - generic [ref=f1e230]: 06 Okt 2026
+                - heading [level=2] [ref=f1e231]:
+                  - link "PROBE TRAINING 1791187261418" [ref=f1e232] [cursor=pointer]:
+                    - /url: /events/341
+                - paragraph [ref=f1e233]: Pengisi Probe
+              - generic [ref=f1e234]:
+                - generic [ref=f1e235]: "0"
+                - text: peserta
+            - list [ref=f1e237]:
+              - listitem [ref=f1e238]:
+                - generic [ref=f1e240]:
+                  - text: Soal assessment
+                  - generic [ref=f1e241]: · belum dipublish
+                - generic [ref=f1e242]: belum
+              - listitem [ref=f1e243]:
+                - generic [ref=f1e245]:
+                  - text: Peserta
+                  - generic [ref=f1e246]: · belum ada
+                - generic [ref=f1e247]: terhalang
+            - generic [ref=f1e248]:
+              - generic [ref=f1e249]: QR assessment terbuka setelah soal dipublish.
+              - generic [ref=f1e251]:
+                - link "Buat Soal" [ref=f1e252] [cursor=pointer]:
+                  - /url: /my-events/341/questions
+                - button "Lihat Hasil" [ref=f1e253]
+          - article [ref=f1e254]:
+            - generic [ref=f1e255]:
+              - generic [ref=f1e256]:
+                - generic [ref=f1e257]:
+                  - generic [ref=f1e258]: Terbit
+                  - generic [ref=f1e259]: 06 Okt 2026
+                - heading [level=2] [ref=f1e260]:
+                  - link "Software Development Life Cycle" [ref=f1e261] [cursor=pointer]:
+                    - /url: /events/331
+                - paragraph [ref=f1e262]: GAOSA YUSUP
+              - generic [ref=f1e263]:
+                - generic [ref=f1e264]: "2"
+                - text: peserta
+            - list [ref=f1e266]:
+              - listitem [ref=f1e267]:
+                - generic [ref=f1e270]: Soal assessment
+                - generic [ref=f1e271]: selesai
+              - listitem [ref=f1e272]:
+                - generic [ref=f1e275]: Peserta
+                - generic [ref=f1e276]: selesai
+            - generic [ref=f1e277]:
+              - generic [ref=f1e278]:
+                - button "QR Absensi" [ref=f1e279]
+                - button "QR Feedback" [ref=f1e280]
+                - button "QR Pre-test" [ref=f1e281]
+                - button "QR Post-test" [ref=f1e282]
+              - generic [ref=f1e283]:
+                - link "Kelola Soal" [ref=f1e284] [cursor=pointer]:
+                  - /url: /my-events/331/questions
+                - button "Lihat Hasil" [ref=f1e285]
+          - article [ref=f1e286]:
+            - generic [ref=f1e287]:
+              - generic [ref=f1e288]:
+                - generic [ref=f1e289]:
+                  - generic [ref=f1e290]: Terbit
+                  - generic [ref=f1e291]: 02 Okt 2026
+                - heading [level=2] [ref=f1e292]:
+                  - link "7 QC Tools" [ref=f1e293] [cursor=pointer]:
+                    - /url: /events/330
+                - paragraph [ref=f1e294]: MR Janson · Dojo
+              - generic [ref=f1e295]:
+                - generic [ref=f1e296]: "3"
+                - text: peserta
+            - list [ref=f1e298]:
+              - listitem [ref=f1e299]:
+                - generic [ref=f1e302]: Soal assessment
+                - generic [ref=f1e303]: selesai
+              - listitem [ref=f1e304]:
+                - generic [ref=f1e307]: Peserta
+                - generic [ref=f1e308]: selesai
+            - generic [ref=f1e309]:
+              - generic [ref=f1e310]:
+                - button "QR Absensi" [ref=f1e311]
+                - button "QR Feedback" [ref=f1e312]
+                - button "QR Pre-test" [ref=f1e313]
+                - button "QR Post-test" [ref=f1e314]
+              - generic [ref=f1e315]:
+                - link "Kelola Soal" [ref=f1e316] [cursor=pointer]:
+                  - /url: /my-events/330/questions
+                - button "Lihat Hasil" [ref=f1e317]
+          - article [ref=f1e318]:
+            - generic [ref=f1e319]:
+              - generic [ref=f1e320]:
+                - generic [ref=f1e321]:
+                  - generic [ref=f1e322]: Terbit
+                  - generic [ref=f1e323]: 01 Okt 2026
+                - heading [level=2] [ref=f1e324]:
+                  - link "Network" [ref=f1e325] [cursor=pointer]:
+                    - /url: /events/329
+                - paragraph [ref=f1e326]: GAOSA YUSUP · Serbaguna
+              - generic [ref=f1e327]:
+                - generic [ref=f1e328]: "4"
+                - text: peserta
+            - list [ref=f1e330]:
+              - listitem [ref=f1e331]:
+                - generic [ref=f1e333]:
+                  - text: Soal assessment
+                  - generic [ref=f1e334]: · belum dipublish
+                - generic [ref=f1e335]: belum
+              - listitem [ref=f1e336]:
+                - generic [ref=f1e339]: Peserta
+                - generic [ref=f1e340]: selesai
+            - generic [ref=f1e341]:
+              - generic [ref=f1e342]: QR assessment terbuka setelah soal dipublish.
+              - generic [ref=f1e344]:
+                - link "Buat Soal" [ref=f1e345] [cursor=pointer]:
+                  - /url: /my-events/329/questions
+                - button "Lihat Hasil" [ref=f1e346]
+          - article [ref=f1e347]:
+            - generic [ref=f1e348]:
+              - generic [ref=f1e349]:
+                - generic [ref=f1e350]:
+                  - generic [ref=f1e351]: Draf
+                  - generic [ref=f1e352]: 30 Sep 2026
+                - heading [level=2] [ref=f1e353]:
+                  - link "Software Development Life Cycle" [ref=f1e354] [cursor=pointer]:
+                    - /url: /events/328
+                - paragraph [ref=f1e355]: WIJI PURWANTO · Serbaguna
+              - generic [ref=f1e356]:
+                - generic [ref=f1e357]: "4"
+                - text: peserta
+            - list [ref=f1e359]:
+              - listitem [ref=f1e360]:
+                - generic [ref=f1e362]:
+                  - text: Soal assessment
+                  - generic [ref=f1e363]: · belum dipublish
+                - generic [ref=f1e364]: belum
+              - listitem [ref=f1e365]:
+                - generic [ref=f1e368]: Peserta
+                - generic [ref=f1e369]: selesai
+            - generic [ref=f1e370]:
+              - generic [ref=f1e371]: QR assessment terbuka setelah soal dipublish.
+              - generic [ref=f1e373]:
+                - link "Buat Soal" [ref=f1e374] [cursor=pointer]:
+                  - /url: /my-events/328/questions
+                - button "Lihat Hasil" [ref=f1e375]
+          - article [ref=f1e376]:
+            - generic [ref=f1e377]:
+              - generic [ref=f1e378]:
+                - generic [ref=f1e379]:
+                  - generic [ref=f1e380]: Terbit
+                  - generic [ref=f1e381]: 29 Sep 2026
+                - heading [level=2] [ref=f1e382]:
+                  - link "CyberSecurity" [ref=f1e383] [cursor=pointer]:
+                    - /url: /events/327
+                - paragraph [ref=f1e384]: LAZZIAN AL FALAH · Serbaguna
+              - generic [ref=f1e385]:
+                - generic [ref=f1e386]: "3"
+                - text: peserta
+            - list [ref=f1e388]:
+              - listitem [ref=f1e389]:
+                - generic [ref=f1e392]: Soal assessment
+                - generic [ref=f1e393]: selesai
+              - listitem [ref=f1e394]:
+                - generic [ref=f1e397]: Peserta
+                - generic [ref=f1e398]: selesai
+            - generic [ref=f1e399]:
+              - generic [ref=f1e400]:
+                - button "QR Absensi" [ref=f1e401]
+                - button "QR Feedback" [ref=f1e402]
+                - button "QR Pre-test" [ref=f1e403]
+                - button "QR Post-test" [ref=f1e404]
+              - generic [ref=f1e405]:
+                - link "Kelola Soal" [ref=f1e406] [cursor=pointer]:
+                  - /url: /my-events/327/questions
+                - button "Lihat Hasil" [ref=f1e407]
+  - status

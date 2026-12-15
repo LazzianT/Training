@@ -390,10 +390,10 @@ export type OjtQuestionInput = {
  * the missing ones. `belum` never started. `mengerjakan` has an open session, and
  * showing that as blank would send someone after a participant who is halfway
  * through. `tanpa_nilai` is locked with nothing gradeable, which an essay-only
- * bank produces; that is not a score of zero and must not read as one.
+ * bank produces; `belum_lengkap` means a locked test still has essays awaiting manual grading.
  */
 export type OjtScoreCell = {
-  state: 'belum' | 'mengerjakan' | 'selesai' | 'tanpa_nilai';
+  state: 'belum' | 'mengerjakan' | 'selesai' | 'tanpa_nilai' | 'belum_lengkap';
   score: number | null;
   totalScore: number | null;
   percentage: number | null;

@@ -1,0 +1,39 @@
+- generic [ref=f2e2]:
+  - main [ref=f2e3]:
+    - generic [ref=f2e4]:
+      - generic [ref=f2e5]:
+        - generic [ref=f2e6]:
+          - img "PT Braja Mukti Cakra" [ref=f2e7]
+          - paragraph [ref=f2e9]: BMC Training
+        - paragraph [ref=f2e10]: Internal learning workspace
+      - generic [ref=f2e11]:
+        - figure "Kelola dari satu tempat. Event, assessment, dan insight karyawan dalam satu ruang kerja internal." [ref=f2e12]:
+          - img "Karyawan PT Braja Mukti Cakra bersama di depan gedung perusahaan" [ref=f2e13]
+          - generic [ref=f2e14]:
+            - heading "Kelola dari satu tempat." [level=1] [ref=f2e15]
+            - paragraph [ref=f2e16]: Event, assessment, dan insight karyawan dalam satu ruang kerja internal.
+        - generic [ref=f2e18]:
+          - paragraph [ref=f2e19]: Secure access
+          - heading "Selamat datang." [level=2] [ref=f2e20]
+          - paragraph [ref=f2e21]: Masuk dengan data karyawan Anda untuk melanjutkan.
+          - generic [ref=f2e22]:
+            - generic [ref=f2e23]:
+              - text: Nomor Induk Karyawan
+              - textbox "Nomor Induk Karyawan" [active] [ref=f2e24]:
+                - /placeholder: Masukkan NIP
+            - generic [ref=f2e25]:
+              - text: Tanggal lahir
+              - generic [ref=f2e26]:
+                - 'textbox "Tanggal lahir Lihat tanggal lahir Format 6 digit: DD MM YY" [ref=f2e27]':
+                  - /placeholder: "Contoh: 17 08 90"
+                - button "Lihat tanggal lahir" [ref=f2e28]: Lihat
+              - generic [ref=f2e29]: "Format 6 digit: DD MM YY"
+            - button "Masuk ke workspace" [ref=f2e30]
+          - paragraph [ref=f2e31]:
+            - text: Butuh bantuan?
+            - link "Hubungi Human Capital" [ref=f2e32] [cursor=pointer]:
+              - /url: mailto:hc@ptbmc.co.id
+      - generic [ref=f2e33]:
+        - generic [ref=f2e34]: Secure internal access
+        - generic [ref=f2e35]: © 2026 PT Braja Mukti Cakra
+  - status

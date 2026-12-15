@@ -1,0 +1,52 @@
+- generic [ref=f1e2]:
+  - generic [ref=f1e3]:
+    - complementary [ref=f1e5]:
+      - generic [ref=f1e6]:
+        - button "Ciutkan sidebar" [expanded] [ref=f1e12]
+        - navigation "Menu utama" [ref=f1e16]:
+          - generic [ref=f1e17]:
+            - paragraph [ref=f1e18]: Utama
+            - list [ref=f1e19]:
+              - listitem [ref=f1e20]:
+                - link "Ringkasan" [ref=f1e21] [cursor=pointer]:
+                  - /url: /dashboard
+              - listitem [ref=f1e28]:
+                - link "Sertifikat Saya" [ref=f1e29] [cursor=pointer]:
+                  - /url: /certificates
+              - listitem [ref=f1e35]:
+                - link "Cara Pakai" [ref=f1e36] [cursor=pointer]:
+                  - /url: /how-to-use
+          - generic [ref=f1e41]:
+            - paragraph [ref=f1e42]: Event
+            - list [ref=f1e43]:
+              - listitem [ref=f1e44]:
+                - link "Daftar Acara" [ref=f1e45] [cursor=pointer]:
+                  - /url: /events
+              - listitem [ref=f1e50]:
+                - link "Buat Acara" [ref=f1e51] [cursor=pointer]:
+                  - /url: /events/new
+          - generic [ref=f1e55]:
+            - paragraph [ref=f1e56]: Pemantauan
+            - list [ref=f1e57]:
+              - listitem [ref=f1e58]:
+                - link "Monitoring Karyawan" [ref=f1e59] [cursor=pointer]:
+                  - /url: /employee-monitoring
+              - listitem [ref=f1e65]:
+                - generic [ref=f1e66]:
+                  - generic [ref=f1e71]: OJT
+                  - button "Buka submenu OJT" [ref=f1e72]
+              - listitem [ref=f1e75]:
+                - link "Acara Saya" [ref=f1e76] [cursor=pointer]:
+                  - /url: /my-events
+      - generic [ref=f1e82]:
+        - generic [ref=f1e83]:
+          - generic [aria-hidden] [ref=f1e84]: MI
+          - generic [ref=f1e85]:
+            - paragraph [ref=f1e86]: MUHAMMAD IRFAAN
+            - paragraph [ref=f1e87]: Human Capital · 0364
+        - button "Keluar" [ref=f1e88]
+    - main [ref=f1e93]:
+      - generic [ref=f1e96]:
+        - heading "Acara Saya" [level=1] [ref=f1e97]
+        - paragraph [ref=f1e98]: Kelola QR assessment, absensi, soal, dan hasil peserta.
+  - status

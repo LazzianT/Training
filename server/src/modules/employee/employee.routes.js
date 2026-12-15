@@ -5,8 +5,10 @@ import { getEmployeeTrainingHistory, monitorEmployees, searchEmployees, suggestE
 
 const querySchema = z.object({
   q: z.string().max(50).default(''),
-  limit: z.coerce.number().int().min(1).max(200).default(60),
+  limit: z.coerce.number().int().min(1).max(100).default(50),
 });
+
+const monitoringQuerySchema = querySchema.extend({ page: z.coerce.number().int().min(1).max(21_474_837).default(1) });
 
 export const employeeRouter = Router();
 
@@ -48,10 +50,10 @@ employeeRouter.get('/suggestions', async (request, response, next) => {
 });
 
 employeeRouter.get('/monitoring', async (request, response, next) => {
-  const parsed = querySchema.safeParse(request.query);
+  const parsed = monitoringQuerySchema.safeParse(request.query);
   if (!parsed.success) return response.status(400).json({ error: { code: 'VALIDATION_ERROR', message: 'Pencarian tidak valid', requestId: response.locals.requestId } });
   try {
-    response.status(200).json(await monitorEmployees(parsed.data.q, parsed.data.limit));
+    response.status(200).json(await monitorEmployees(parsed.data.q, parsed.data.page, parsed.data.limit));
   } catch (error) {
     next(error);
   }

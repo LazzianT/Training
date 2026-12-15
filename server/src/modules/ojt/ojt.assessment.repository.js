@@ -746,14 +746,15 @@ export const getResults = async (batchId) => {
     ),
     query(
       `SELECT s.peserta_id, ts.materi_id, s.phase, s.status,
-              COALESCE(SUM(g.score), 0) AS score, COALESCE(SUM(q.point), 0) AS total_score
-       FROM dbo.training_ojt_test_session s
-       JOIN dbo.training_ojt_test_set ts ON ts.id = s.test_set_id
-       LEFT JOIN dbo.training_ojt_answer_pg a ON a.session_id = s.id
-       LEFT JOIN dbo.training_ojt_question_pg q ON q.id = a.question_id
-       LEFT JOIN dbo.training_ojt_answer_grade_pg g ON g.answer_id = a.id
-       WHERE s.peserta_id IN (SELECT id FROM dbo.training_ojt_peserta WHERE batch_id = @batchId AND aktif = 1)
-       GROUP BY s.peserta_id, ts.materi_id, s.phase, s.status;`,
+              COALESCE((SELECT SUM(g.score) FROM dbo.training_ojt_answer_pg a JOIN dbo.training_ojt_answer_grade_pg g ON g.answer_id = a.id WHERE a.session_id = s.id), 0)
+                + COALESCE((SELECT SUM(g.score) FROM dbo.training_ojt_answer_essay a JOIN dbo.training_ojt_answer_grade_essay g ON g.answer_id = a.id WHERE a.session_id = s.id), 0) AS score,
+              COALESCE((SELECT SUM(point) FROM dbo.training_ojt_question_pg WHERE test_set_id = ts.id), 0)
+                + COALESCE((SELECT SUM(max_point) FROM dbo.training_ojt_question_essay WHERE test_set_id = ts.id), 0) AS total_score,
+              (SELECT COUNT(*) FROM dbo.training_ojt_question_essay WHERE test_set_id = ts.id) AS essay_count,
+              (SELECT COUNT(*) FROM dbo.training_ojt_question_essay q JOIN dbo.training_ojt_answer_essay a ON a.question_id = q.id AND a.session_id = s.id JOIN dbo.training_ojt_answer_grade_essay g ON g.answer_id = a.id AND g.score IS NOT NULL WHERE q.test_set_id = ts.id) AS graded_essay_count
+        FROM dbo.training_ojt_test_session s
+        JOIN dbo.training_ojt_test_set ts ON ts.id = s.test_set_id
+        WHERE s.peserta_id IN (SELECT id FROM dbo.training_ojt_peserta WHERE batch_id = @batchId AND aktif = 1);`,
       (request) => request.input('batchId', sql.Int, batchId)),
     query(
       `SELECT a.materi_id, a.peserta_id, a.status
@@ -790,6 +791,9 @@ export const getResults = async (batchId) => {
     if (!row) return { state: 'belum', score: null, totalScore: null, percentage: null };
     if (row.status !== 'locked') {
       return { state: 'mengerjakan', score: null, totalScore: null, percentage: null };
+    }
+    if (Number(row.essay_count) > Number(row.graded_essay_count)) {
+      return { state: 'belum_lengkap', score: null, totalScore: Number(row.total_score), percentage: null };
     }
     const score = Number(row.score);
     const totalScore = Number(row.total_score);

@@ -1,4 +1,5 @@
-import { useEffect, useMemo, useState, type CSSProperties } from 'react';
+﻿import { useEffect, useMemo, useState, type CSSProperties } from 'react';
+import { createPortal } from 'react-dom';
 import { Link, useParams } from 'react-router-dom';
 import type { OjtAssessmentSummary, OjtBatchDetail, OjtPesertaDetail, OjtScoreCell } from '@training/contracts';
 import { ApiRequestError } from '../api/auth.js';
@@ -27,6 +28,63 @@ import { selectActiveMateri } from '../lib/ojt-results.js';
 
 const WEEKDAYS = ['Minggu', 'Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu'];
 
+export const getOjtAttendanceStatus = (
+  kodePeserta: string,
+  row: OjtResults['attendanceByMateri'][number] | undefined,
+): 'Hadir' | 'Tidak hadir' | 'Belum dicatat' => {
+  const participant = row?.peserta.find((person) => person.kodePeserta === kodePeserta);
+  return participant ? (participant.hadir ? 'Hadir' : 'Tidak hadir') : 'Belum dicatat';
+};
+
+export const OjtAttendancePrint = ({ batch, results, selectedJadwalId }: { batch: OjtBatchDetail; results: OjtResults | null; selectedJadwalId: number | null }) => (
+  <div className="ojt-attendance-print-root hidden">
+    {batch.jadwal.map((item) => {
+      const attendance = results?.attendanceByMateri.find((row) => row.materiId === item.materiId && row.tanggal === item.tanggal);
+      return (
+        <article key={item.id} data-jadwal-id={item.id} className={`ojt-attendance-print bg-white p-10 text-black print:p-4 ${item.id === selectedJadwalId ? 'ojt-attendance-print-selected' : ''}`}>
+          <header className="mb-6 border-b-2 border-black pb-4 text-center">
+            <img src="/logo.png" alt="PT Braja Mukti Cakra" className="mx-auto h-16 w-auto object-contain" />
+            <h1 className="mt-4 text-xl font-bold">JADWAL DAN KEHADIRAN OJT</h1>
+            <p className="mt-1">{batch.judul} · {batch.kode}</p>
+          </header>
+          <section className="mb-6">
+            <p className="mt-2"><strong>Materi:</strong> {item.materiNama} ({item.materiKode})</p>
+            <p><strong>Jam:</strong> {item.jamMulai && item.jamSelesai ? timeRange(item.jamMulai, item.jamSelesai) : item.jamMulai ?? item.jamSelesai ?? 'Sehari penuh'}</p>
+            <p><strong>Pengisi:</strong> {item.pengisiNama ?? item.pengisiNip ?? 'Belum ditentukan'}</p>
+            <table className="mt-3 w-full border-collapse text-sm">
+              <thead><tr><th className="border border-black px-2 py-2">No</th><th className="border border-black px-3 py-2 text-left">Nama Peserta</th><th className="border border-black px-3 py-2 text-left">Kehadiran</th></tr></thead>
+              <tbody>{batch.peserta.length ? batch.peserta.map((person, index) => (
+                <tr key={person.id}><td className="border border-black px-2 py-1.5 text-center">{index + 1}</td><td className="break-words border border-black px-3 py-1.5">{person.namaLengkap}</td><td className="border border-black px-3 py-1.5">{getOjtAttendanceStatus(person.kodePeserta, attendance)}</td></tr>
+              )) : <tr><td colSpan={3} className="border border-black px-3 py-2 text-center">Belum ada peserta.</td></tr>}</tbody>
+            </table>
+            <footer className="ojt-attendance-signatures mt-5 grid grid-cols-2 gap-8 text-center text-sm print:mt-4">
+              <div className="flex min-h-20 flex-col justify-between print:min-h-16">
+                <span>Mengetahui,</span>
+                <div><div className="ojt-signature-space h-20 print:h-20"></div><div className="mx-auto w-4/5 border-t border-black pt-2 font-semibold">HC &amp; GS</div></div>
+              </div>
+              <div className="flex min-h-20 flex-col justify-between print:min-h-16">
+                <span>&nbsp;</span>
+                <div><div className="ojt-signature-space h-20 print:h-20"></div><div className="mx-auto w-4/5 border-t border-black pt-2 font-semibold">{item.pengisiNama ?? 'Trainer'}</div></div>
+              </div>
+            </footer>
+          </section>
+        </article>
+      );
+    })}
+  </div>
+);
+
+export const OjtParticipantPrint = ({ batch }: { batch: OjtBatchDetail }) => (
+  <article className="ojt-participant-print hidden bg-white p-10 text-black">
+    <header className="mb-6 border-b-2 border-black pb-4 text-center">
+      <img src="/logo.png" alt="PT Braja Mukti Cakra" className="mx-auto h-16 w-auto object-contain" />
+      <h1 className="mt-4 text-xl font-bold">DAFTAR PESERTA OJT</h1>
+      <p className="mt-1">{batch.judul} · {batch.kode}</p>
+    </header>
+    <table className="w-full border-collapse text-sm"><thead><tr><th className="border border-black px-2 py-2">No</th><th className="border border-black px-3 py-2 text-left">Nama Peserta</th><th className="border border-black px-3 py-2 text-left">Kode Peserta</th></tr></thead><tbody>{batch.peserta.map((person, index) => <tr key={person.id}><td className="border border-black px-2 py-2 text-center">{index + 1}</td><td className="border border-black px-3 py-2">{person.namaLengkap}</td><td className="border border-black px-3 py-2">{person.kodePeserta}</td></tr>)}</tbody></table>
+  </article>
+);
+
 /** Weekday name for an ISO date, read as a local date so it cannot slip a day. */
 const weekdayLabel = (iso: string) => {
   const [year, month, day] = iso.split('-').map(Number);
@@ -43,11 +101,7 @@ const weekdayLabel = (iso: string) => {
  */
 const ScoreCell = ({ cell }: { cell: OjtScoreCell }) => {
   if (cell.state === 'selesai') {
-    return (
-      <span className="text-sm font-semibold text-slate-900 tabular-nums">
-        {cell.percentage === null ? `${cell.score}/${cell.totalScore}` : `${cell.percentage}%`}
-      </span>
-    );
+    return <span className="text-sm font-semibold text-slate-900 tabular-nums">{cell.score}/{cell.totalScore}</span>;
   }
   if (cell.state === 'mengerjakan') {
     return <span className="text-xs font-semibold text-amber-700">Sedang mengerjakan</span>;
@@ -57,6 +111,30 @@ const ScoreCell = ({ cell }: { cell: OjtScoreCell }) => {
   }
   return <span className="text-xs text-slate-400">Belum mengerjakan</span>;
 };
+
+export const OjtResultsPrint = ({ materi, trainerName }: { materi: OjtResults['byMateri'][number]; trainerName?: string | null }) => (
+  <article className="ojt-results-print hidden bg-white p-10 text-black print:p-4">
+    <header className="mb-6 border-b-2 border-black pb-4 text-center">
+      <img src="/logo.png" alt="PT Braja Mukti Cakra" className="mx-auto h-16 w-auto object-contain" />
+      <h1 className="mt-4 text-xl font-bold">HASIL PRE-TEST DAN POST-TEST OJT</h1>
+      <p className="mt-1">{materi.materiNama} · {materi.materiKode}</p>
+    </header>
+    <table className="w-full border-collapse text-sm">
+      <thead><tr><th className="border border-black px-3 py-2 text-left">Peserta</th><th className="border border-black px-3 py-2 text-right">Pre-test</th><th className="border border-black px-3 py-2 text-right">Post-test</th></tr></thead>
+      <tbody>{materi.peserta.map((person) => (
+        <tr key={person.kodePeserta}>
+          <td className="border border-black px-3 py-2">{person.namaLengkap}</td>
+          <td className="border border-black px-3 py-2 text-right"><ScoreCell cell={person.pre} /></td>
+          <td className="border border-black px-3 py-2 text-right"><ScoreCell cell={person.post} /></td>
+        </tr>
+      ))}</tbody>
+    </table>
+    <footer className="ojt-attendance-signatures mt-5 grid grid-cols-2 gap-8 text-center text-sm print:mt-4">
+      <div><span>Mengetahui,</span><div className="h-20"></div><div className="mx-auto w-4/5 border-t border-black pt-2 font-semibold">HC &amp; GS</div></div>
+      <div><span>&nbsp;</span><div className="h-20"></div><div className="mx-auto w-4/5 border-t border-black pt-2 font-semibold">{trainerName ?? 'Trainer'}</div></div>
+    </footer>
+  </article>
+);
 
 /** Weekdays only: OJT runs Monday to Friday, and a Saturday row would be noise. */
 const workingDays = (start: string, end: string) => {
@@ -85,6 +163,7 @@ export const OjtBatchPage = () => {
   const [assessment, setAssessment] = useState<OjtAssessmentSummary[]>([]);
   const [openMateri, setOpenMateri] = useState<number | null>(null);
   const [openAttendance, setOpenAttendance] = useState<number | null>(null);
+  const [selectedAttendancePdfMateriId, setSelectedAttendancePdfMateriId] = useState<number | null>(null);
   const [error, setError] = useState('');
   const [saving, setSaving] = useState(false);
   const [addingPeserta, setAddingPeserta] = useState(false);
@@ -279,6 +358,29 @@ const submitPeserta = async () => {
       catatan: form.catatan || null,
     });
     await reload();
+  };
+
+  const printResults = () => {
+    if (!activeResultMateri) return;
+    const sheet = document.querySelector('.ojt-results-print');
+    if (!sheet) return;
+    document.body.classList.add('ojt-print-results');
+    window.addEventListener('afterprint', () => document.body.classList.remove('ojt-print-results'), { once: true });
+    window.print();
+  };
+
+  const printAttendanceForMateri = (jadwalId: number) => {
+    setSelectedAttendancePdfMateriId(jadwalId);
+    document.body.classList.add('ojt-print-attendance');
+    document.querySelectorAll('.ojt-attendance-print').forEach((sheet) => {
+      sheet.classList.toggle('ojt-attendance-print-selected', sheet.getAttribute('data-jadwal-id') === String(jadwalId));
+    });
+    window.addEventListener('afterprint', () => {
+      document.body.classList.remove('ojt-print-attendance');
+      document.querySelectorAll('.ojt-attendance-print-selected').forEach((sheet) => sheet.classList.remove('ojt-attendance-print-selected'));
+      setSelectedAttendancePdfMateriId(null);
+    }, { once: true });
+    window.print();
   };
 
   const dropJadwal = async (jadwalId: number) => {
@@ -563,6 +665,7 @@ const submitPeserta = async () => {
         is the same schedule read back as a list, where the presenter, their
         department and the full time range actually fit.
       */}
+      {createPortal(<><OjtParticipantPrint batch={batch} /><OjtAttendancePrint batch={batch} results={results} selectedJadwalId={selectedAttendancePdfMateriId} />{activeResultMateri && <OjtResultsPrint materi={activeResultMateri} trainerName={batch.jadwal.find((item) => item.materiId === activeResultMateri.materiId && item.tanggal === activeResultMateri.tanggal)?.pengisiNama} />}</>, document.body)}
       <Panel
         dataTour="ojt.materi"
         title="Materi Batch Ini"
@@ -657,6 +760,7 @@ const submitPeserta = async () => {
                       {(() => {
                         const readiness = assessment.find((row) => row.materiId === item.materiId);
                         return (
+                          <div className="flex flex-col items-end gap-2">
                           <button
                             type="button"
                             onClick={() => setOpenMateri(item.materiId)}
@@ -679,6 +783,10 @@ const submitPeserta = async () => {
                               }`}
                             />
                           </button>
+                          <button type="button" onClick={() => printAttendanceForMateri(item.id)} className="text-xs font-semibold text-slate-700 underline underline-offset-2 focus-visible:ring-2 focus-visible:ring-black">
+                            Ekspor PDF
+                          </button>
+                          </div>
                         );
                       })()}
                     </td>
@@ -754,6 +862,7 @@ const submitPeserta = async () => {
             >
               <header className="flex flex-wrap items-baseline justify-between gap-2">
                 <h3 className="text-sm font-semibold text-slate-900">{activeResultMateri.materiNama}</h3>
+                <Button type="button" variant="secondary" onClick={printResults}>Ekspor PDF</Button>
                 <span className="text-xs text-slate-500">
                   {shortDate(activeResultMateri.tanggal)} · {activeResultMateri.materiKode}
                 </span>

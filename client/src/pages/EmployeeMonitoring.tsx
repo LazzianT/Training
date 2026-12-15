@@ -33,7 +33,9 @@ const bucketIndex = (count: number) => {
 export const EmployeeMonitoring = () => {
   const { session, signOut } = useAuth();
   const [query, setQuery] = useState('');
+  const [page, setPage] = useState(1);
   const [rows, setRows] = useState<EmployeeMonitoringRow[] | null>(null);
+  const [total, setTotal] = useState(0);
   const [message, setMessage] = useState('');
   const [selected, setSelected] = useState<EmployeeMonitoringRow | null>(null);
   const [training, setTraining] = useState<EmployeeTraining[]>([]);
@@ -45,8 +47,12 @@ export const EmployeeMonitoring = () => {
     const controller = new AbortController();
     const timer = window.setTimeout(
       () =>
-        fetchEmployeeMonitoring(session.accessToken, query, controller.signal)
-          .then(setRows)
+        fetchEmployeeMonitoring(session.accessToken, query, page, 50, controller.signal)
+          .then((result) => {
+            setRows(result.items);
+            setTotal(result.total);
+            setMessage('');
+          })
           .catch((error: unknown) => {
             if (error instanceof DOMException && error.name === 'AbortError') return;
             if (error instanceof ApiRequestError && error.status === 401) signOut();
@@ -58,7 +64,11 @@ export const EmployeeMonitoring = () => {
       window.clearTimeout(timer);
       controller.abort();
     };
-  }, [query, session, signOut]);
+  }, [page, query, session, signOut]);
+
+  useEffect(() => {
+    setPage(1);
+  }, [query]);
 
   useEffect(() => {
     if (!selected || !session) return;
@@ -81,12 +91,13 @@ export const EmployeeMonitoring = () => {
     const totalTraining = source.reduce((sum, row) => sum + row.trainingCount, 0);
     const withoutTraining = source.filter((row) => row.trainingCount === 0).length;
     return {
-      employees: source.length,
+      employees: total,
+      pageEmployees: source.length,
       totalTraining,
       average: source.length === 0 ? 0 : Math.round((totalTraining / source.length) * 10) / 10,
       withoutTraining,
     };
-  }, [rows]);
+  }, [rows, total]);
 
   const buckets = useMemo(() => {
     const source = rows ?? [];
@@ -149,23 +160,23 @@ export const EmployeeMonitoring = () => {
             className="enter-section mt-6 grid scroll-mt-6 gap-4 sm:grid-cols-2 lg:grid-cols-4"
             style={{ '--enter-delay': '40ms' } as React.CSSProperties}
           >
-            <StatTile label="Karyawan dimuat" value={String(stats.employees)} unit="orang" />
-            <StatTile label="Total training" value={String(stats.totalTraining)} unit="acara" />
-            <StatTile label="Rata-rata per karyawan" value={String(stats.average)} unit="acara" />
+            <StatTile label="Total karyawan" value={String(stats.employees)} unit="orang" />
+            <StatTile label="Training halaman ini" value={String(stats.totalTraining)} unit="acara" />
+            <StatTile label="Rata-rata per karyawan" value={String(stats.average)} unit="acara" note="Di halaman ini" />
             <StatTile
               label="Belum pernah training"
               value={String(stats.withoutTraining)}
               unit="orang"
-              note={stats.employees > 0 ? `${Math.round((stats.withoutTraining / stats.employees) * 100)}% dari daftar` : undefined}
+              note={stats.pageEmployees > 0 ? `${Math.round((stats.withoutTraining / stats.pageEmployees) * 100)}% halaman ini` : undefined}
             />
           </section>
 
-          {rows.length > 0 && (
+          {stats.pageEmployees > 0 && (
             <div className="enter-section mt-4" style={{ '--enter-delay': '80ms' } as React.CSSProperties}>
               <Distribution
                 buckets={buckets}
-                total={stats.employees}
-                caption={`${stats.employees} karyawan · 6 bulan terakhir`}
+                total={stats.pageEmployees}
+                caption={`Halaman ${page} · ${stats.employees} karyawan cocok`}
               />
             </div>
           )}
@@ -186,7 +197,7 @@ export const EmployeeMonitoring = () => {
                 />
               </div>
               <p className="mb-2.5 text-xs text-slate-500">
-                Menampilkan {sorted.length} dari {stats.employees} karyawan
+                Menampilkan {total === 0 ? 0 : (page - 1) * 50 + 1}–{Math.min((page - 1) * 50 + sorted.length, total)} dari {stats.employees} karyawan
               </p>
             </div>
           </div>
@@ -261,6 +272,29 @@ export const EmployeeMonitoring = () => {
               </table>
             )}
           </div>
+          {total > 50 && (
+            <nav className="mt-4 flex items-center justify-between" aria-label="Navigasi halaman karyawan">
+              <button
+                type="button"
+                onClick={() => setPage((current) => Math.max(1, current - 1))}
+                disabled={page === 1}
+                className="rounded border border-slate-300 px-3 py-2 text-sm disabled:cursor-not-allowed disabled:opacity-50"
+              >
+                Sebelumnya
+              </button>
+              <span className="text-sm text-slate-600">
+                Halaman {page} dari {Math.ceil(total / 50)}
+              </span>
+              <button
+                type="button"
+                onClick={() => setPage((current) => current + 1)}
+                disabled={page >= Math.ceil(total / 50)}
+                className="rounded border border-slate-300 px-3 py-2 text-sm disabled:cursor-not-allowed disabled:opacity-50"
+              >
+                Berikutnya
+              </button>
+            </nav>
+          )}
         </>
       )}
 

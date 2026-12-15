@@ -1,0 +1,429 @@
+
+=== DIRECTORY TREE (max depth 3, source files only) ===
+.dockerignore
+.env
+.env.example
+.freebuff
+.freebuff\project-id
+.gitignore
+.opencode
+.opencode\agent
+.opencode\agent\build-training.md
+.playwright-mcp
+.playwright-mcp\console-2026-12-04T07-46-14-748Z.log
+.playwright-mcp\console-2026-12-04T07-48-26-273Z.log
+.playwright-mcp\console-2026-12-04T08-43-15-557Z.log
+.playwright-mcp\console-2026-12-04T08-52-34-316Z.log
+.playwright-mcp\page-2026-12-04T07-46-18-141Z.yml
+.playwright-mcp\page-2026-12-04T07-48-28-617Z.yml
+.playwright-mcp\page-2026-12-04T07-48-46-257Z.yml
+.playwright-mcp\page-2026-12-04T07-48-53-342Z.yml
+.playwright-mcp\page-2026-12-04T07-49-05-535Z.yml
+.playwright-mcp\page-2026-12-04T08-43-16-210Z.yml
+.playwright-mcp\page-2026-12-04T08-52-34-728Z.yml
+.superpowers
+.superpowers\sdd
+.superpowers\sdd\2026-11-20-employee-monitoring-pagination
+.superpowers\sdd\2026-11-20-employee-monitoring-pagination\progress.md
+.superpowers\sdd\2026-12-04-ojt-edit-answer-key
+.superpowers\sdd\2026-12-04-ojt-edit-answer-key\progress.md
+.superpowers\sdd\2026-12-04-ojt-edit-answer-key\task-1-brief.md
+.superpowers\sdd\2026-12-04-ojt-saved-question-image
+.superpowers\sdd\2026-12-04-ojt-saved-question-image\progress.md
+AGENTS.md
+BAB_1.doc
+BAB_1.md
+BAB_4.doc
+BAB_4.docx
+BAB_4.md
+bmc2.png
+client
+client\Dockerfile
+client\index.html
+client\nginx.conf
+client\package.json
+client\public
+client\public\login-bg.jpeg
+client\public\logo.png
+client\src
+client\src\api
+client\src\api\auth.ts
+client\src\api\certificates.ts
+client\src\api\dashboard.ts
+client\src\api\employees.ts
+client\src\api\events.ts
+client\src\api\ojt.ts
+client\src\api\transport.ts
+client\src\App.tsx
+client\src\auth
+client\src\auth\AuthContext.tsx
+client\src\components
+client\src\components\Button.tsx
+client\src\components\ChoiceGroup.tsx
+client\src\components\ConfirmDialog.tsx
+client\src\components\EventList.tsx
+client\src\components\Field.tsx
+client\src\components\icons.tsx
+client\src\components\LoginForm.tsx
+client\src\components\Mockup.tsx
+client\src\components\Modal.tsx
+client\src\components\OjtJadwalCalendar.tsx
+client\src\components\OjtMateriAssessment.tsx
+client\src\components\OptionEditor.test.ts
+client\src\components\OptionEditor.tsx
+client\src\components\ParetoChart.tsx
+client\src\components\RatingScale.tsx
+client\src\components\SavedAnswerKey.test.tsx
+client\src\components\SavedAnswerKey.tsx
+client\src\components\SavedQuestionImage.test.tsx
+client\src\components\SavedQuestionImage.tsx
+client\src\components\SearchSelect.tsx
+client\src\components\SidebarNav.tsx
+client\src\components\SignaturePad.tsx
+client\src\components\StatusBadge.tsx
+client\src\components\Toast.tsx
+client\src\components\Tour.tsx
+client\src\components\TrainingCalendar.tsx
+client\src\components\ui
+client\src\index.css
+client\src\layouts
+client\src\layouts\DashboardLayout.tsx
+client\src\lib
+client\src\lib\date.ts
+client\src\lib\labels.test.ts
+client\src\lib\labels.ts
+client\src\lib\ojt-results.test.ts
+client\src\lib\ojt-results.ts
+client\src\lib\tours.test.ts
+client\src\lib\tours.ts
+client\src\main.tsx
+client\src\pages
+client\src\pages\AssessmentAccess.tsx
+client\src\pages\CertificatePrint.tsx
+client\src\pages\Certificates.tsx
+client\src\pages\Dashboard.tsx
+client\src\pages\EmployeeMonitoring.tsx
+client\src\pages\EventDetail.tsx
+client\src\pages\EventForm.tsx
+client\src\pages\EventInvitation.tsx
+client\src\pages\EventList.tsx
+client\src\pages\HowToUse.tsx
+client\src\pages\Login.tsx
+client\src\pages\MyEvents.tsx
+client\src\pages\OjtAccess.tsx
+client\src\pages\OjtBatch.tsx
+client\src\pages\OjtList.tsx
+client\src\pages\OjtMateriMaster.tsx
+client\src\pages\OjtMateriQuestions.test.tsx
+client\src\pages\OjtMateriQuestions.tsx
+client\src\pages\QuestionEditor.tsx
+client\src\vite-env.d.ts
+client\tsconfig.json
+client\tsconfig.tsbuildinfo
+client\vite.config.ts
+design.md
+docker-compose.yml
+docs
+docs\adr-001-data-access.md
+docs\codebase
+docs\codebase\.codebase-scan.txt
+docs\codebase\ARCHITECTURE.md
+docs\codebase\CONCERNS.md
+docs\codebase\CONVENTIONS.md
+docs\codebase\INTEGRATIONS.md
+docs\codebase\STACK.md
+docs\codebase\STRUCTURE.md
+docs\codebase\TESTING.md
+docs\database-schema.md
+docs\migration-plan.md
+docs\runbook.md
+docs\superpowers
+docs\superpowers\plans
+docs\superpowers\plans\2026-11-19-modal-absensi-manual.md
+docs\superpowers\plans\2026-11-19-qr-absensi-daftar-acara.md
+docs\superpowers\plans\2026-11-20-employee-monitoring-pagination.md
+docs\superpowers\plans\2026-12-01-edit-ojt-participant-name.md
+docs\superpowers\plans\2026-12-01-ojt-results-material-tabs.md
+docs\superpowers\plans\2026-12-02-edit-bobot-soal-ojt.md
+docs\superpowers\plans\2026-12-02-ojt-batch-edit.md
+docs\superpowers\plans\2026-12-03-mcq-option-images.md
+docs\superpowers\plans\2026-12-04-event-list-since-november.md
+docs\superpowers\plans\2026-12-04-my-events-score-labels.md
+docs\superpowers\plans\2026-12-04-my-events-since-november.md
+docs\superpowers\plans\2026-12-04-ojt-edit-answer-key.md
+docs\superpowers\plans\2026-12-04-ojt-saved-question-image.md
+docs\superpowers\specs
+docs\superpowers\specs\2026-11-19-qr-absensi-daftar-acara-design.md
+docs\superpowers\specs\2026-11-20-employee-monitoring-pagination-design.md
+docs\superpowers\specs\2026-12-01-edit-ojt-participant-name-design.md
+docs\superpowers\specs\2026-12-01-ojt-results-material-tabs-design.md
+docs\superpowers\specs\2026-12-02-edit-bobot-soal-ojt-design.md
+docs\superpowers\specs\2026-12-02-ojt-batch-edit-design.md
+docs\superpowers\specs\2026-12-02-ojt-test-schedule-design.md
+docs\superpowers\specs\2026-12-03-mcq-option-images-design.md
+docs\superpowers\specs\2026-12-04-event-list-since-november-design.md
+docs\superpowers\specs\2026-12-04-my-events-score-labels-design.md
+docs\superpowers\specs\2026-12-04-my-events-since-november-design.md
+docs\superpowers\specs\2026-12-04-ojt-edit-answer-key-design.md
+docs\superpowers\specs\2026-12-04-ojt-saved-question-image-design.md
+eslint.config.mjs
+flow.md
+image.png
+kkp
+kkp\diagram
+kkp\diagram\README.md
+kkp\diagram\sequence-bmc-training.drawio
+kkp\diagram\use-case-bmc-training.drawio
+kkp\METODOLOGI-PENGEMBANGAN.md
+LATAR_BELAKANG.doc
+LATAR_BELAKANG.md
+LoginImage.jpeg
+package.json
+packages
+packages\contracts
+packages\contracts\package.json
+packages\contracts\src
+packages\contracts\src\index.ts
+packages\contracts\tsconfig.json
+PANDUAN.md
+pnpm-lock.yaml
+pnpm-workspace.yaml
+PRD.md
+PROMPT_USECASE.md
+PROPOSAL.md
+RECREATION_PLAN.md
+referencesLogin.png
+server
+server\Dockerfile
+server\migrations
+server\migrations\002_assessment_workflow.sql
+server\migrations\003_ojt.sql
+server\migrations\004_ojt_jadwal_materi.sql
+server\migrations\005_ojt_assessment_per_materi.sql
+
+=== STACK DETECTION (manifest files) ===
+
+--- package.json ---
+{
+  "name": "bmc-training",
+  "private": true,
+  "version": "0.1.0",
+  "packageManager": "pnpm@12.6.0",
+  "scripts": {
+    "dev": "corepack pnpm --parallel --filter @training/client --filter @training/server dev",
+    "build": "corepack pnpm -r build",
+    "typecheck": "corepack pnpm --filter @training/contracts build && corepack pnpm -r typecheck",
+    "lint": "corepack pnpm exec eslint .",
+    "test": "corepack pnpm -r test",
+    "audit": "corepack pnpm audit --prod",
+    "migration:dry": "corepack pnpm --filter @training/server migration:dry",
+    "migration:apply": "corepack pnpm --filter @training/server migration:apply"
+  },
+  "devDependencies": {
+    "@eslint/js": "10.0.1",
+    "eslint": "10.11.0",
+    "globals": "^17.12.0",
+    "typescript": "5.9.3",
+    "typescript-eslint": "8.70.1"
+  }
+}
+
+--- pnpm-lock.yaml ---
+---
+lockfileVersion: '9.0'
+
+importers:
+
+  .:
+    configDependencies: {}
+    packageManagerDependencies:
+      pnpm:
+        specifier: 12.6.0
+        version: 12.6.0
+
+packages:
+
+  '@pnpm/exe.android-arm64@12.6.0':
+    resolution: {integrity: sha512-kviIHft9h02q+7N2In7tSL9T/HRUSGwYmU74YPtsWU5ee7vgqPyC0JT6RRX6miW+NxX1CvHgQxg69qq1qTLJYQ==}
+    cpu: [arm64]
+    os: [android]
+
+  '@pnpm/exe.android-x64@12.6.0':
+    resolution: {integrity: sha512-CT8aJKLq2mtZFE71pr4E5Z2xHL8uGnRGr+NclDqsXlVF4SVcQ2QAs14mWi0C8gjT4hbmi+Q0lJRRIkMAWfjjng==}
+    cpu: [x64]
+    os: [android]
+
+  '@pnpm/exe.darwin-arm64@12.6.0':
+    resolution: {integrity: sha512-rafpVkjzugKBMxSvGQd5wK1x5eOTkD/+lcJIFHeQhvd+BJ8kDisOOvwhQDrpGd4vd2Fx+hhW0P2Ptt638OlhFg==}
+    cpu: [arm64]
+    os: [darwin]
+
+  '@pnpm/exe.darwin-x64@12.6.0':
+    resolution: {integrity: sha512-72Jpuv1m24gI8zUNcaylYpBWEhBzz1VPhnDIU2GYM2eRP+KsOqVLwV78i+JrihI39zY2NNXmaN4eAKX1inpaDQ==}
+    cpu: [x64]
+    os: [darwin]
+
+  '@pnpm/exe.freebsd-x64@12.6.0':
+    resolution: {integrity: sha512-LON4QgNy1w/XF4uySZIyC/5hEB0oGdelXsY9tSKqstER+2j2X2oHz67skD11RRd/HWFRtMr64shQZ4I9ZoZ0zg==}
+    cpu: [x64]
+    os: [freebsd]
+
+  '@pnpm/exe.linux-arm64-musl@12.6.0':
+    resolution: {integrity: sha512-BdDpX+DeaMUc5x6WNcE6FkmFy36NwrBbBvwsZU737Zt3u1fTY+iKFPchjEQNCM4rT6q6xvF2oN3ZwExGsJCkxQ==}
+    cpu: [arm64]
+    os: [linux]
+    libc: [musl]
+
+  '@pnpm/exe.linux-arm64@12.6.0':
+    resolution: {integrity: sha512-8h2sNoIhHDpHDYqZZCh9PXr6krqW10btb0GHVGuw710muDHlFAHMtUG2ogmaHge6zJG1xgY4Y7mwX5g/LWvrYg==}
+    cpu: [arm64]
+    os: [linux]
+    libc: [glibc]
+
+  '@pnpm/exe.linux-ppc64@12.6.0':
+    resolution: {integrity: sha512-ld6xgcEhFCFrsVsJhbmdmR714PnsEspO/Ij8w0/D7OSiz2hYGu3fZd5tKRxOI5m6H6Gl0/RRFAPncTHbsgXVjQ==}
+    cpu: [ppc64]
+    os: [linux]
+    libc: [glibc]
+
+  '@pnpm/exe.linux-riscv64@12.6.0':
+    resolution: {integrity: sha512-HIbImydoC3J8NFt+8MXfhTCf5rO6NjCMyinSAHac0VmV8uCHw+kbQkyAzxV84rzz9ZOzmBOnj0b1N461UIYGsw==}
+    cpu: [riscv64]
+    os: [linux]
+    libc: [glibc]
+
+  '@pnpm/exe.linux-s390x@12.6.0':
+    resolution: {integrity: sha512-DjSqT7+BZ/lWcDHwNMuzsRVfyxUimh+D54Xw4tSWbdVVQhtWtNMUyI93LVnwCmsoEpar2gC3SFeAgywx37svKQ==}
+    cpu: [s390x]
+    os: [linux]
+    libc: [glibc]
+
+  '@pnpm/exe.linux-x64-musl@12.6.0':
+    resolution: {integrity: sha512-31lKeGPmRE6xfV6I3VjaEGVFRei14pl/zgoFDK4w+UkbJqOuNl2Ht3O1GuqNIg3Gl14qTEb4kZRAYFHXifDx9A==}
+    cpu: [x64]
+    os: [linux]
+    libc: [musl]
+
+  '@pnpm/exe.linux-x64@12.6.0':
+    resolution: {integrity: sha512-qFWBneHJAJ73W4whtbaFOL1M/7DBC6ILHXuxc7ZPtEhfPuT1zeZiGrmKHoMAfJA+mcm6xhOFljqVTUS+00Jabw==}
+    cpu: [x64]
+    os: [linux]
+    libc: [glibc]
+
+[TRUNCATED] Showing first 80 of 3737 lines.
+
+=== ENTRY POINTS ===
+No common entry points found. Check 'main' or 'scripts.start' in manifest files above.
+
+=== LINTING AND FORMATTING CONFIG ===
+Found: eslint.config.mjs
+Found: tsconfig.base.json
+
+=== ENVIRONMENT VARIABLE TEMPLATES ===
+--- .env.example ---
+NODE_ENV=development
+PORT=3000
+DB_HOST=127.0.0.1
+DB_PORT=1433
+DB_USER=training_app
+DB_PASSWORD=
+DB_NAME=BMC
+DB_ENCRYPT=false
+DB_TRUST_SERVER_CERTIFICATE=true
+CORS_ORIGIN=http://localhost:5173
+# Origin a participant's phone can reach, for QR links. Empty = first CORS_ORIGIN entry.
+PUBLIC_APP_URL=
+JWT_ACCESS_SECRET=
+REFRESH_TOKEN_PEPPER=
+UPLOAD_ROOT=./data/uploads
+MAX_UPLOAD_BYTES=5242880
+WHATSAPP_PROVIDER=
+WHATSAPP_API_KEY=
+
+
+=== TODO / FIXME / HACK (production code only, test dirs excluded) ===
+None found.
+
+=== GIT RECENT COMMITS (last 20) ===
+a0c50b3 feat(events): show events since November 2026
+433b784 feat(ojt): edit saved question points
+f414cb2 feat(ojt): allow editing saved answer keys
+121c55d test(ojt): verify saved question image display
+f525930 test(ojt): cover missing saved question images
+19bf71a feat(ojt): show images in saved questions
+abba0f7 fix(assessment): remove file picker from option images
+376e117 fix(ojt): support option images in legacy drafts
+438c202 feat(assessment): support images in multiple-choice questions
+82f7c82 feat(ojt): allow editing batch details
+c394381 feat(ojt): add material tabs to score results
+7ca63cf feat(ojt): allow editing participant names
+07ad3de Merge pull request #1 from LazzianT/feature/manual-attendance
+ee3b5da feat(events): add manual attendance recording
+232c931 docs: add AGENTS.md as project context for team
+c61a45a feat(assessment): let a participant find their name instead of typing a NIP
+97297a6 fix(assessment): stop the training QR path asking for a column that was dropped
+8b19df2 fix(qr): stop issuing a code from silently retiring the previous one
+6fc5dfd style(ui): repaint on the navy, orange and off-white palette
+7bc959f fix(url): take the QR address from the request, not from a configured default
+
+=== HIGH-CHURN FILES (last 90 days, top 20) ===
+  18 packages/contracts/src/index.ts
+  16 server/src/modules/ojt/ojt.routes.js
+  15 client/src/pages/OjtBatch.tsx
+  12 client/src/api/ojt.ts
+  11 client/src/pages/MyEvents.tsx
+  11 server/src/modules/ojt/ojt.assessment.repository.js
+  11 server/tests/ojt.test.js
+  10 client/src/layouts/DashboardLayout.tsx
+   9 client/src/pages/AssessmentAccess.tsx
+   9 server/src/modules/assessment/assessment.routes.js
+   9 server/src/modules/ojt/ojt.repository.js
+   8 client/src/pages/EventList.tsx
+   8 client/src/pages/OjtMateriQuestions.tsx
+   8 client/src/App.tsx
+   7 client/src/pages/OjtAccess.tsx
+   7 server/src/modules/assessment/assessment.repository.js
+   7 server/scripts/probe-ojt-assessment-materi.js
+   7 client/src/components/SidebarNav.tsx
+   6 server/src/app.js
+   6 server/src/modules/ojt/ojt.schema.js
+
+=== MONOREPO SIGNALS ===
+Monorepo tool detected: pnpm-workspace.yaml
+Sub-package directory found: packages/
+
+=== CODE METRICS ===
+Total files scanned: 249
+Total lines of code: 21663
+
+Files by language:
+  Other: 107
+  JavaScript: 65
+  TypeScript/React: 58
+  TypeScript: 19
+
+Top 10 largest files:
+image.png: 1974.0KB
+referencesLogin.png: 1578.8KB
+ss.png: 751.1KB
+LoginImage.jpeg: 238.7KB
+client\public\login-bg.jpeg: 238.7KB
+usecaseref.jpg: 175.6KB
+bmc2.png: 171.5KB
+client\public\logo.png: 171.5KB
+training.sql: 160.2KB
+pnpm-lock.yaml: 121.0KB
+
+=== CI/CD PIPELINES ===
+No CI/CD pipelines detected.
+
+=== CONTAINERS & ORCHESTRATION ===
+Orchestration: Docker Compose found
+
+=== SECURITY & COMPLIANCE ===
+No security configs detected.
+
+=== PERFORMANCE & TESTING ===
+No performance testing configs detected.
+
+=== SCAN COMPLETE ===

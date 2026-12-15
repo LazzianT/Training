@@ -45,8 +45,11 @@ export const fetchMyEvents = (token: string, signal?: AbortSignal) =>
 
 export type EmployeeMonitoring = { nip: string; name: string; departId: string | null; departmentName: string | null; trainingCount: number };
 
-export const fetchEmployeeMonitoring = (token: string, query = '', signal?: AbortSignal) =>
-  call<EmployeeMonitoring[]>(`/api/employees/monitoring?q=${encodeURIComponent(query)}&limit=200`, { headers: authHeaders(token), signal });
+export const fetchEmployeeMonitoring = (token: string, query = '', page = 1, limit = 50, signal?: AbortSignal) =>
+  call<{ items: EmployeeMonitoring[]; total: number }>(
+    `/api/employees/monitoring?q=${encodeURIComponent(query)}&page=${page}&limit=${limit}`,
+    { headers: authHeaders(token), signal },
+  );
 
 export type EmployeeTraining = { id: number; title: string; date: string; status: string; room: string | null; trainer: string | null; trainerType: string | null; attended: boolean; capturedAt: string | null };
 

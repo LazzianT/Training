@@ -190,11 +190,52 @@ body.assessment-access-page {
 @media print {
   @page {
     size: A4 portrait;
-    margin: 14mm 16mm;
+    margin: 8mm 10mm;
   }
 
   .invitation-page {
     font-size: 10pt;
+  }
+
+  body.ojt-print-results #root,
+  body.ojt-print-results .ojt-participant-print,
+  body.ojt-print-results .ojt-attendance-print-root {
+    display: none !important;
+  }
+
+  body.ojt-print-results .ojt-results-print {
+    display: block !important;
+    width: 100%;
+    font-family: Tahoma, Arial, sans-serif;
+  }
+
+  body:has(.ojt-participant-print) #root {
+    display: none !important;
+  }
+
+  body:has(.ojt-participant-print) .ojt-participant-print,
+  body:has(.ojt-participant-print) .ojt-attendance-print {
+    display: none !important;
+  }
+
+  body:has(.ojt-participant-print):not(.ojt-print-attendance):not(.ojt-print-results) .ojt-participant-print {
+    display: block !important;
+  }
+
+  body.ojt-print-attendance .ojt-attendance-print-root {
+    display: block !important;
+  }
+
+  body.ojt-print-attendance .ojt-attendance-print {
+    display: none !important;
+  }
+
+  body.ojt-print-attendance .ojt-attendance-print-selected {
+    display: block !important;
+    position: static;
+    width: 100%;
+    visibility: visible !important;
+    font-family: Tahoma, Arial, sans-serif;
   }
 
   .invitation-header {
