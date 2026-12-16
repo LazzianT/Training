@@ -159,7 +159,7 @@ export const OjtJadwalCalendar = ({
     <>
       <Panel
         dataTour="ojt.jadwal"
-        title="Jadwal Materi"
+        title="Jadwal Materi OJT"
         description="Klik tanggal untuk mengisi materi dan pengisinya."
         className="enter-section mt-8"
         action={
@@ -232,7 +232,7 @@ export const OjtJadwalCalendar = ({
                   >
                     {date.getDate()}
                   </span>
-                  {entries.slice(0, 2).map((item) => (
+                  {entries.map((item) => (
                     <span
                       key={item.id}
                       className="mt-1 block truncate border border-slate-900 bg-slate-900 px-1 py-0.5 text-[10px] font-medium text-white"
@@ -240,11 +240,6 @@ export const OjtJadwalCalendar = ({
                       {item.materiNama}
                     </span>
                   ))}
-                  {entries.length > 2 && (
-                    <span className="mt-0.5 block text-[10px] font-semibold text-slate-500">
-                      +{entries.length - 2} lagi
-                    </span>
-                  )}
                 </button>
               );
             })}
