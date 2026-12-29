@@ -3,6 +3,7 @@ services:
     build:
       context: .
       dockerfile: server/Dockerfile
+    restart: unless-stopped
     environment:
       NODE_ENV: ${NODE_ENV:-production}
       PORT: 3000
@@ -54,6 +55,7 @@ services:
     build:
       context: .
       dockerfile: client/Dockerfile
+    restart: unless-stopped
     depends_on:
       api:
         # nginx resolves "api" at startup and exits with [emerg] if the name
